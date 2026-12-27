@@ -24,15 +24,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Accept Android SDK licenses and install SDK
+      - name: Install Android SDK packages
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          test -x "$SDKMANAGER"
-          set +o pipefail
-          yes | "$SDKMANAGER" --licenses
-          set -o pipefail
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle 8.9
@@ -40,72 +37,59 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract updated Android project
+      - name: Extract Android project
         shell: bash
         run: |
           set -euo pipefail
           test -f VindhyaChat-Native-Google-Login-Fix.zip
           unzip -o VindhyaChat-Native-Google-Login-Fix.zip -d extracted
-          test -f extracted/VindhyaChat-Android/settings.gradle
-          test -f extracted/VindhyaChat-Android/app/build.gradle
+          test -f extracted/VindhyaChat-Android/app/google-services.json
           test -f extracted/VindhyaChat-Android/.android/debug.keystore
 
-      - name: Use Firebase-registered debug signing key
+      - name: Verify fixed signing key before build
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$HOME/.android"
-          cp extracted/VindhyaChat-Android/.android/debug.keystore "$HOME/.android/debug.keystore"
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" \
-            -storepass android -alias androiddebugkey | grep -i "SHA1:"
+          keytool -list -v \
+            -keystore extracted/VindhyaChat-Android/.android/debug.keystore \
+            -storepass android -alias androiddebugkey | grep -i 'SHA1:'
+          EXPECTED='99:A6:DB:CF:B8:8E:9F:B5:6B:ED:0A:E2:F1:94:A4:C3:91:19:54:70'
+          ACTUAL="$(keytool -list -v -keystore extracted/VindhyaChat-Android/.android/debug.keystore -storepass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2}')"
+          test "$ACTUAL" = "$EXPECTED"
 
-      - name: Align Java and Kotlin JVM targets to 17
+      - name: Align Java and Kotlin JVM targets
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
-
-          p = Path("extracted/VindhyaChat-Android/app/build.gradle")
-          s = p.read_text(encoding="utf-8")
-
-          if re.search(r'compileOptions\s*\{', s):
-              s = re.sub(
-                  r'compileOptions\s*\{.*?\}',
-                  "compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }",
-                  s, count=1, flags=re.S
-              )
-          else:
-              s = re.sub(
-                  r'android\s*\{',
-                  "android {\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }",
-                  s, count=1
-              )
-
-          if re.search(r'kotlinOptions\s*\{', s):
-              s = re.sub(
-                  r'kotlinOptions\s*\{.*?\}',
-                  "kotlinOptions {\n        jvmTarget = '17'\n    }",
-                  s, count=1, flags=re.S
-              )
-          else:
-              s = re.sub(
-                  r'(android\s*\{)',
-                  r"\1\n    kotlinOptions {\n        jvmTarget = '17'\n    }",
-                  s, count=1
-              )
-
-          p.write_text(s, encoding="utf-8")
+          p = Path('extracted/VindhyaChat-Android/app/build.gradle')
+          s = p.read_text()
+          if 'compileOptions {' not in s:
+              s = s.replace('android {', "android {\n    compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }")
+          elif 'VERSION_17' not in s:
+              s = re.sub(r'compileOptions\s*\{.*?\}', "compileOptions {\n        sourceCompatibility JavaVersion.VERSION_17\n        targetCompatibility JavaVersion.VERSION_17\n    }", s, count=1, flags=re.S)
+          if 'kotlinOptions {' not in s:
+              s = s.replace('android {', "android {\n    kotlinOptions { jvmTarget = '17' }")
+          p.write_text(s)
           PY
 
-      - name: Build debug APK
+      - name: Build APK with the fixed signing key
         working-directory: extracted/VindhyaChat-Android
         run: gradle --no-daemon assembleDebug
+
+      - name: Verify final APK certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK='extracted/VindhyaChat-Android/app/build/outputs/apk/debug/app-debug.apk'
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | tee apk-certificate.txt
+          grep -qi '99:a6:db:cf:b8:8e:9f:b5:6b:ed:0a:e2:f1:94:a4:c3:91:19:54:70' apk-certificate.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: VindhyaChat-debug-apk
+          name: VindhyaChat-debug-apk-stable-sha1
           path: extracted/VindhyaChat-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
