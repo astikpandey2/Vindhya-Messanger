@@ -94,8 +94,22 @@ jobs:
         run: |
           set -euo pipefail
           APK='extracted/VindhyaChat-Android/app/build/outputs/apk/debug/app-debug.apk'
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" | tee apk-certificate.txt
-          grep -qi '99:a6:db:cf:b8:8e:9f:b5:6b:ed:0a:e2:f1:94:a4:c3:91:19:54:70' apk-certificate.txt
+          CERT_OUTPUT="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK" 2>&1)"
+          printf '%s\n' "$CERT_OUTPUT" | tee apk-certificate.txt
+          ACTUAL="$(printf '%s\n' "$CERT_OUTPUT" | awk -F': ' '/certificate SHA-1 digest:/ {print tolower($2); exit}' | tr -d ':[:space:]')"
+          EXPECTED='99a6dbcfb88e9fb56bed0ae2f194a4c391195470'
+          EXPECTED="$(printf '%s' "$EXPECTED" | tr -d ' ')"
+          if [ -z "$ACTUAL" ]; then
+            echo 'ERROR: apksigner did not report a SHA-1 certificate digest.'
+            exit 1
+          fi
+          echo "APK SHA-1 (normalized): $ACTUAL"
+          echo "Expected SHA-1:         $EXPECTED"
+          if [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo 'ERROR: APK was signed with a different certificate.'
+            exit 1
+          fi
+          echo 'APK certificate SHA-1 verified successfully.'
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -104,3 +118,4 @@ jobs:
           path: extracted/VindhyaChat-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+          
