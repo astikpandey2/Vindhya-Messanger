@@ -57,6 +57,17 @@ jobs:
           ACTUAL="$(keytool -list -v -keystore extracted/VindhyaChat-Android/.android/debug.keystore -storepass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2}')"
           test "$ACTUAL" = "$EXPECTED"
 
+      - name: Install the same debug keystore for Gradle
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          cp extracted/VindhyaChat-Android/.android/debug.keystore "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          ACTUAL="$(keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | awk -F': ' '/SHA1:/{print $2}')"
+          EXPECTED='99:A6:DB:CF:B8:8E:9F:B5:6B:ED:0A:E2:F1:94:A4:C3:91:19:54:70'
+          test "$ACTUAL" = "$EXPECTED"
+
       - name: Align Java and Kotlin JVM targets
         shell: bash
         run: |
@@ -93,4 +104,3 @@ jobs:
           path: extracted/VindhyaChat-Android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
-          
