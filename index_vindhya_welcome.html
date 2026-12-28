@@ -1,0 +1,1950 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Vindhya Chat Pro</title>
+  <style>
+    :root {
+      --bg: #efeae2;
+      --panel: #ffffff;
+      --header: #008069;
+      --header-text: #ffffff;
+      --text: #111b21;
+      --muted: #667781;
+      --me-msg: #d9fdd3;
+      --other-msg: #ffffff;
+      --border: #e9edef;
+      --accent: #00a884;
+      --danger: #ea0038;
+      --hover: #f5f6f6;
+    }
+    body.dark {
+      --bg: #0b141a;
+      --panel: #111b21;
+      --header: #202c33;
+      --header-text: #e9edef;
+      --text: #e9edef;
+      --muted: #8696a0;
+      --me-msg: #005c4b;
+      --other-msg: #202c33;
+      --border: #222e35;
+      --accent: #00a884;
+      --danger: #f15c6d;
+      --hover: #202c33;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    /* Keep the login form hidden until Firebase has restored the saved session. */
+    #authScreen { display: none; }
+    body.auth-ready.auth-signed-out #authScreen {
+      position: fixed; inset: 0; background: linear-gradient(135deg, #008069, #00a884);
+      display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+    }
+    .auth-card {
+      background: #fff; color: #111b21; width: 100%; max-width: 400px;
+      border-radius: 16px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .auth-card h2 { text-align: center; color: #008069; margin-bottom: 6px; }
+    .auth-card p.sub { text-align: center; color: #667781; font-size: 13px; margin-bottom: 18px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 16px; background: #f0f2f5; padding: 4px; border-radius: 10px; }
+    .tab-btn {
+      flex: 1; padding: 8px; border: none; background: transparent; border-radius: 8px;
+      font-weight: 600; font-size: 13px; cursor: pointer; color: #54656f;
+    }
+    .tab-btn.active { background: #fff; color: #008069; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; color: #54656f; }
+    .input-group input {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d7db; border-radius: 10px;
+      font-size: 14px; outline: none;
+    }
+    .input-group input:focus { border-color: #00a884; }
+    .btn {
+      width: 100%; padding: 12px; border: none; border-radius: 10px; background: #008069;
+      color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px;
+    }
+    .btn:active { opacity: 0.9; }
+    .btn-secondary { background: #e9edef; color: #111b21; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .error-msg { color: #ea0038; font-size: 13px; text-align: center; margin-top: 10px; min-height: 18px; }
+
+    /* App Layout */
+    #appScreen { display: flex; flex-direction: column; height: 100dvh; width: 100%; max-width: 900px; margin: 0 auto; background: var(--panel); box-shadow: 0 0 20px rgba(0,0,0,0.1); }
+    .topbar {
+      background: var(--header); color: var(--header-text); padding: max(env(safe-area-inset-top), 36px) 14px 10px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .user-info { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 50%; background: #dfe5e7; color: #54656f;
+      display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 17px;
+      overflow: hidden; flex-shrink: 0; border: 2px solid rgba(255,255,255,0.3);
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .top-actions { display: flex; gap: 6px; }
+    .icon-btn {
+      background: rgba(255,255,255,0.15); border: none; color: #fff; padding: 8px 10px;
+      border-radius: 8px; cursor: pointer; font-size: 14px; position: relative;
+    }
+    .badge {
+      position: absolute; top: -4px; right: -4px; background: #ff3b30; color: #fff;
+      font-size: 10px; font-weight: bold; padding: 2px 5px; border-radius: 10px;
+    }
+
+    /* Ad Banner Slot */
+    .ad-container {
+      display: none !important; /* Home-page ads are disabled; ads load only inside Wallet after Watch Ad. */
+    }
+    .ad-label {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+    }
+
+    /* Search & Lists */
+    .search-bar { padding: 10px; border-bottom: 1px solid var(--border); background: var(--panel); position: relative; }
+    .search-bar input {
+      width: 100%; padding: 10px 14px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 14px; outline: none;
+    }
+    .list-area { flex: 1; overflow-y: auto; }
+    .section-title { padding: 8px 14px; font-size: 12px; font-weight: 700; color: var(--accent); text-transform: uppercase; background: var(--hover); }
+    .chat-item {
+      display: flex; align-items: center; justify-content: space-between; padding: 12px 14px;
+      border-bottom: 1px solid var(--border); cursor: pointer; transition: background 0.15s;
+    }
+    .chat-item:hover { background: var(--hover); }
+    .chat-item-left { display: flex; align-items: center; gap: 12px; overflow: hidden; }
+    .chat-meta { overflow: hidden; }
+    .chat-name { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .online-dot { width: 10px; height: 10px; border-radius: 50%; background: #25d366; display: inline-block; margin-right: 4px; }
+
+    /* Chat View */
+    #chatView { display: flex; flex-direction: column; height: 100%; background: var(--bg); }
+    .messages-box { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .msg {
+      max-width: 78%; padding: 8px 12px; border-radius: 12px; font-size: 14px;
+      position: relative; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .msg.me { align-self: flex-end; background: var(--me-msg); border-bottom-right-radius: 2px; }
+    .msg.other { align-self: flex-start; background: var(--other-msg); border-bottom-left-radius: 2px; }
+    .msg img.chat-img { max-width: 220px; border-radius: 8px; display: block; margin-bottom: 4px; cursor: pointer; }
+    .call-log-msg { align-self: center; max-width: 88%; min-width: 210px; background: var(--panel); border: 1px solid var(--border); color: var(--text); border-radius: 14px; }
+    .call-log-inner { display: flex; align-items: center; gap: 10px; }
+    .call-log-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--hover); font-size: 18px; }
+    .call-log-title { font-weight: 700; font-size: 13px; }
+    .call-log-sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .msg-footer { display: flex; justify-content: flex-end; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); margin-top: 3px; }
+    .chat-input-bar {
+      display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--panel); border-top: 1px solid var(--border);
+    }
+    .chat-input-bar input[type="text"] {
+      flex: 1; padding: 10px 14px; border-radius: 20px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); outline: none; font-size: 14px;
+    }
+
+    /* Modals */
+    .modal {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65); display: flex;
+      align-items: center; justify-content: center; padding: 16px; z-index: 200;
+    }
+    .modal-card {
+      background: var(--panel); color: var(--text); width: 100%; max-width: 360px;
+      border-radius: 16px; padding: 20px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .big-avatar {
+      width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 12px; background: #dfe5e7;
+      display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: bold;
+      overflow: hidden; cursor: pointer; border: 3px solid var(--accent);
+    }
+    .big-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Fullscreen Photo Viewer */
+    #photoViewer {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.92); display: flex;
+      flex-direction: column; align-items: center; justify-content: center; z-index: 300; padding: 16px;
+    }
+    #photoViewer img { max-width: 95%; max-height: 82dvh; border-radius: 8px; object-fit: contain; }
+    #photoViewer button { margin-top: 14px; padding: 10px 24px; border-radius: 20px; border: none; background: #fff; font-weight: bold; cursor: pointer; }
+
+    /* Call Screen */
+    #callOverlay {
+      position: fixed; inset: 0; background: #0b141a; color: #fff; z-index: 250;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 30px 16px;
+    }
+    .videos-wrap { position: relative; width: 100%; max-width: 500px; flex: 1; display: flex; align-items: center; justify-content: center; }
+    #remoteVideo { width: 100%; height: 100%; max-height: 65dvh; background: #1c272e; border-radius: 14px; object-fit: cover; }
+    #localVideo { position: absolute; bottom: 12px; right: 12px; width: 110px; height: 150px; background: #000; border-radius: 10px; object-fit: cover; border: 2px solid #00a884; }
+    .call-controls { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; justify-content: center; }
+    .call-btn { width: 56px; height: 56px; border-radius: 50%; border: none; font-size: 20px; cursor: pointer; color: #fff; }
+    .call-control-wrap { display:flex; flex-direction:column; align-items:center; gap:5px; }
+    .call-control-label { font-size:10px; color:#d4dde2; }
+    .status-strip { padding:10px 12px; border-bottom:1px solid var(--border); background:var(--panel); }
+    .status-strip-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
+    .status-list { display:flex; gap:12px; overflow-x:auto; }
+    .status-item { min-width:66px; max-width:76px; text-align:center; cursor:pointer; font-size:11px; color:var(--text); }
+    .status-ring { width:54px; height:54px; margin:0 auto 4px; border-radius:50%; padding:3px; border:2px solid #00a884; }
+    .status-ring > div { width:100%; height:100%; border-radius:50%; background:var(--hover); display:flex; align-items:center; justify-content:center; overflow:hidden; font-size:20px; }
+    .status-ring img { width:100%; height:100%; object-fit:cover; }
+    .status-text { padding:18px; border-radius:12px; background:#075e54; color:white; min-height:160px; display:flex; align-items:center; justify-content:center; font-size:20px; word-break:break-word; }
+    #remoteAudio { display:none; }
+  </style>
+
+    /* Vindhya Chat launch screen: covers WebView's initial blank paint. */
+    html, body { background: #0757d8; }
+    #vmWelcomeSplash {
+      position: fixed; inset: 0; z-index: 10000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 28px 22px; overflow: hidden; text-align: center; color: #fff;
+      background: radial-gradient(ellipse at 50% 38%, #12b9ed 0%, #0878e8 42%, #0739b9 100%);
+      opacity: 1; visibility: visible;
+      transition: opacity .32s ease, visibility .32s ease;
+    }
+    #vmWelcomeSplash:before, #vmWelcomeSplash:after {
+      content: ""; position: absolute; left: -15%; width: 130%; height: 110px;
+      border-radius: 50%; pointer-events: none; transform: rotate(-7deg);
+    }
+    #vmWelcomeSplash:before {
+      top: -58px; background: linear-gradient(90deg, #16d5e9, #1388ed);
+      box-shadow: 0 12px 35px rgba(34,211,238,.22);
+    }
+    #vmWelcomeSplash:after {
+      bottom: -72px; background: linear-gradient(90deg, #0784e9, #10d5e8);
+      box-shadow: 0 -10px 35px rgba(34,211,238,.18);
+    }
+    #vmWelcomeSplash.vm-splash-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    #vmWelcomeSplash .vm-splash-logo {
+      display: block; width: min(58vw, 230px); height: auto; object-fit: contain;
+      border-radius: 24px; filter: drop-shadow(0 12px 24px rgba(0,25,100,.22));
+      position: relative; z-index: 1;
+    }
+    #vmWelcomeSplash .vm-splash-name {
+      margin-top: 24px; font-size: clamp(30px, 8vw, 42px); line-height: 1.12;
+      font-weight: 850; letter-spacing: .2px; text-shadow: 0 3px 12px rgba(0,25,100,.2);
+      position: relative; z-index: 1;
+    }
+    #vmWelcomeSplash .vm-splash-tagline {
+      margin-top: 12px; font-size: 14px; line-height: 1.5; font-weight: 500;
+      color: rgba(255,255,255,.92); position: relative; z-index: 1;
+    }
+    #vmWelcomeSplash .vm-splash-loading {
+      margin-top: 48px; display: flex; flex-direction: column; align-items: center;
+      gap: 12px; font-size: 14px; color: rgba(255,255,255,.95);
+      position: relative; z-index: 1;
+    }
+    #vmWelcomeSplash .vm-splash-spinner {
+      width: 34px; height: 34px; border: 3px solid rgba(255,255,255,.3);
+      border-top-color: #fff; border-radius: 50%; animation: vmSplashSpin .8s linear infinite;
+    }
+    @keyframes vmSplashSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #vmWelcomeSplash .vm-splash-spinner { animation: none; }
+      #vmWelcomeSplash { transition: none; }
+    }
+
+  </head>
+<body>
+
+  <div id="vmWelcomeSplash" role="status" aria-label="Vindhya Chat loading">
+    <img class="vm-splash-logo" src="data:image/webp;base64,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" alt="Vindhya Chat logo">
+    <div class="vm-splash-name">Vindhya Chat</div>
+    <div class="vm-splash-tagline">Connecting People, Bringing Hearts Together</div>
+    <div class="vm-splash-loading"><span class="vm-splash-spinner" aria-hidden="true"></span><span>Loading...</span></div>
+  </div>
+
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <h2>Vindhya Chat</h2>
+      <p class="sub">सुरक्षित और तेज़ पर्सनल चैट</p>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchAuthTab('login')">ईमेल लॉगिन</button>
+        <button class="tab-btn" onclick="switchAuthTab('signup')">नया अकाउंट</button>
+      </div>
+      <div id="loginForm">
+        <div class="input-group"><label>Email</label><input type="email" id="loginEmail" autocomplete="email" placeholder="अपना ईमेल लिखें"></div>
+        <div class="input-group"><label>पासवर्ड</label><input type="password" id="loginPass" autocomplete="current-password" placeholder="पासवर्ड"></div>
+        <button class="btn" onclick="loginUser()">ईमेल से लॉगिन करें</button>
+        <button class="btn btn-secondary" onclick="resetEmailPassword()">पासवर्ड भूल गए?</button>
+      </div>
+      <div id="signupForm" class="hidden">
+        <div class="input-group"><label>आपका नाम</label><input type="text" id="regName" autocomplete="name" placeholder="पूरा नाम"></div>
+        <div class="input-group"><label>Email</label><input type="email" id="regEmail" autocomplete="email" placeholder="अपना ईमेल लिखें"></div>
+        <div class="input-group"><label>पासवर्ड (कम से कम 6 अक्षर)</label><input type="password" id="regPass" autocomplete="new-password" placeholder="पासवर्ड बनाएं"></div>
+        <button class="btn" onclick="registerUser()">ईमेल से अकाउंट बनाएं</button>
+      </div>
+      <div style="text-align:center;margin:12px 0;color:#667781;font-size:12px;">या</div>
+      <button class="btn" style="background:#fff;color:#333;border:1px solid #d1d7db;" onclick="signInWithGoogle()">Google से जारी रखें</button>
+      <div id="authError" class="error-msg"></div>
+    </div>
+  </div>
+
+  <!-- MAIN APP SCREEN -->
+  <div id="appScreen" class="hidden">
+    <!-- Home View -->
+    <div id="homeView" style="display:flex; flex-direction:column; height:100%;">
+      <div class="topbar">
+        <div class="brand-title"><img class="brand-mark brand-logo-img" src="data:image/webp;base64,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" alt="Vindhya Chat Logo"><div style="font-weight:800;font-size:16px;">Vindhya Chat</div></div>
+        <div class="top-actions">
+          <button class="icon-btn" onclick="openRequestsModal()" title="Friend Requests">
+            👥 <span id="reqBadge" class="badge hidden">0</span>
+          </button>
+          <button class="icon-btn" onclick="openSettingsMenu()" title="Settings">⚙️</button>
+          <button class="icon-btn" onclick="openMyProfile()" title="Profile">👤</button>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <input type="text" id="userSearchInput" placeholder="नाम या User ID से लोगों को खोजें..." oninput="searchUsersLive()" />
+      </div>
+      <div class="status-strip">
+        <div class="status-strip-head">
+          <strong style="font-size:13px;">स्टेटस / स्टोरी</strong>
+          <button class="icon-btn" style="background:var(--accent);padding:6px 10px;" onclick="openStatusComposer()">＋ मेरा स्टेटस</button>
+        </div>
+        <div id="statusList" class="status-list"><span style="font-size:12px;color:var(--muted);">स्टेटस लोड हो रहे हैं...</span></div>
+      </div>
+
+
+      <div class="list-area">
+        <div id="searchResultsSection" class="hidden">
+          <div class="section-title">खोज परिणाम (Search Results)</div>
+          <div id="searchResultsList"></div>
+        </div>
+
+        <div id="recentChatsSection" class="hidden">
+          <div class="section-title">मेरी Chats</div>
+          <div id="recentChatsList"></div>
+        </div>
+        <div id="homeInfo" style="padding:18px;text-align:center;color:var(--muted);font-size:13px;">किसी यूज़र को खोजें या नीचे Chats खोलें। दोस्तों की सूची आपकी Profile में मिलेगी।</div>
+      </div>
+    </div>
+
+    <!-- Chat View -->
+    <div id="chatView" class="hidden">
+      <div class="topbar">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button class="icon-btn" onclick="closeChat()">⬅</button>
+          <div class="user-info" onclick="previewUser(currentChatUser)">
+            <div class="avatar" id="chatPeerAvatar">U</div>
+            <div>
+              <div id="chatPeerName" style="font-weight:700; font-size:15px;">Name</div>
+              <div id="chatPeerStatus" style="font-size:11px; opacity:0.9;">Offline</div>
+            </div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" onclick="startCall(false)" title="Voice Call">📞</button>
+          <button class="icon-btn" onclick="startCall(true)" title="Video Call">📹</button>
+          <button class="icon-btn" onclick="openChatMenu()" title="Options">⋮</button>
+        </div>
+      </div>
+
+      <div class="messages-box" id="messagesBox"></div>
+
+      <div class="chat-input-bar">
+        <label class="icon-btn" style="background:var(--accent); cursor:pointer;" title="फोटो भेजें">
+          📷 <input type="file" id="chatImgInput" accept="image/*" class="hidden" onchange="sendImageMessage(event)" />
+        </label>
+        <input type="text" id="msgInput" placeholder="मैसेज लिखें..." oninput="handleTyping()" onkeypress="if(event.key==='Enter') sendMessage()" />
+        <button class="icon-btn" style="background:var(--header); padding:10px 14px;" onclick="sendMessage()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MY PROFILE MODAL -->
+  <div id="myProfileModal" class="modal hidden" onclick="if(event.target===this) closeModal('myProfileModal')">
+    <div class="modal-card">
+      <h3 style="margin-bottom:14px;">मेरी प्रोफ़ाइल</h3>
+      <div class="big-avatar" id="profileModalAvatar" onclick="viewFullscreenPhoto(currentUserData.photo)">U</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:10px;">फोटो बड़ा देखने के लिए उस पर टैप करें</p>
+      
+      <div style="display:flex; gap:8px; justify-content:center; margin-bottom:14px;">
+        <label class="btn" style="width:auto; padding:8px 14px; font-size:13px; cursor:pointer;">
+          फोटो बदलें <input type="file" id="profilePhotoInput" accept="image/*" class="hidden" onchange="uploadProfilePhoto(event)" />
+        </label>
+        <button class="btn btn-danger" style="width:auto; padding:8px 14px; font-size:13px;" onclick="removeProfilePhoto()">फोटो हटाएं</button>
+      </div>
+
+      <div style="display:flex;gap:8px;margin:10px 0 14px;">
+        <button class="btn" style="margin:0;" onclick="openFriendsListModal()">👥 Friends List</button>
+        <button class="btn btn-secondary" style="margin:0;" onclick="document.getElementById('editMyName').focus()">✏️ Edit Profile</button>
+      </div>
+      <div style="text-align:left;font-size:12px;color:var(--muted);margin-bottom:10px;">आपकी स्थायी User ID: <strong id="myStableId">—</strong> (इसे बदला नहीं जा सकता)</div>
+      <div class="input-group" style="text-align:left;">
+        <label>आपका नाम</label>
+        <input type="text" id="editMyName" />
+      </div>
+      <button class="btn" onclick="saveProfileName()">नाम सेव करें</button>
+      <button class="btn" style="background:#25D366; margin-top:8px;" onclick="shareMyApp()">📤 दोस्तों को ऐप शेयर करें</button>
+      <button class="btn btn-secondary" style="margin-top:8px;" onclick="logoutUser()">लॉगआउट करें</button>
+      <button class="btn btn-secondary" style="margin-top:8px;" onclick="closeModal('myProfileModal')">बंद करें</button>
+    </div>
+  </div>
+
+  <div id="friendsListModal" class="modal hidden" onclick="if(event.target===this) closeModal('friendsListModal')">
+    <div class="modal-card" style="max-width:420px;max-height:80vh;overflow:auto;text-align:left;">
+      <h3 style="text-align:center;margin-bottom:12px;">👥 Friends List</h3>
+      <div id="profileFriendsList"></div>
+      <button class="btn btn-secondary" onclick="closeModal('friendsListModal')">बंद करें</button>
+    </div>
+  </div>
+  <div id="settingsModal" class="modal hidden" onclick="if(event.target===this) closeModal('settingsModal')">
+    <div class="modal-card"><h3>Settings</h3>
+      <button class="btn" onclick="toggleDarkMode()">🌓 Dark Mode बदलें</button>
+      <button class="btn btn-secondary" onclick="toggleLanguage()">हिंदी / English</button>
+      <button class="btn btn-secondary" onclick="closeModal('settingsModal')">बंद करें</button>
+    </div>
+  </div>
+
+  <!-- USER PREVIEW MODAL -->
+  <div id="userPreviewModal" class="modal hidden" onclick="if(event.target===this) closeModal('userPreviewModal')">
+    <div class="modal-card">
+      <div class="big-avatar" id="previewAvatar">U</div>
+      <h3 id="previewName">User Name</h3>
+      <p id="previewId" style="color:var(--muted); font-size:13px; margin-bottom:16px;">@userid</p>
+      <div id="previewActions"></div>
+      <button class="btn btn-secondary" style="margin-top:8px;" onclick="closeModal('userPreviewModal')">बंद करें</button>
+    </div>
+  </div>
+
+  <!-- FRIEND REQUESTS MODAL -->
+  <div id="requestsModal" class="modal hidden" onclick="if(event.target===this) closeModal('requestsModal')">
+    <div class="modal-card" style="max-width:400px;">
+      <h3 style="margin-bottom:12px;">फ्रेंड रिक्वेस्ट</h3>
+      <div id="requestsList" style="max-height:260px; overflow-y:auto; text-align:left;"></div>
+      <button class="btn btn-secondary" style="margin-top:12px;" onclick="closeModal('requestsModal')">बंद करें</button>
+    </div>
+  </div>
+
+  <!-- CHAT MENU MODAL -->
+  <div id="chatMenuModal" class="modal hidden" onclick="if(event.target===this) closeModal('chatMenuModal')">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">चैट विकल्प</h3>
+      <button class="btn btn-secondary" onclick="clearFullChat()">पूरी चैट डिलीट करें</button>
+      <button class="btn btn-secondary" style="margin-top:8px;" id="blockToggleBtn" onclick="toggleBlockUser()">ब्लॉक करें</button>
+      <button class="btn btn-danger" style="margin-top:8px;" onclick="removeFriend()">दोस्त को हटाएं (Unfriend)</button>
+      <button class="btn btn-secondary" style="margin-top:8px;" onclick="closeModal('chatMenuModal')">बंद करें</button>
+    </div>
+  </div>
+
+  <!-- FULLSCREEN PHOTO VIEWER -->
+  <div id="photoViewer" class="hidden" onclick="if(event.target===this) closePhotoViewer()">
+    <img id="fullPhotoImg" src="" alt="Full Photo" />
+    <button onclick="closePhotoViewer()">बंद करें ✕</button>
+  </div>
+
+  <!-- CALL OVERLAY -->
+  <div id="callOverlay" class="hidden">
+    <div style="text-align:center;">
+      <h3 id="callPeerName">Calling...</h3>
+      <p id="callStatusText" style="font-size:13px; color:#8696a0; margin-top:4px;">कनेक्ट हो रहा है...</p>
+    </div>
+    <div class="videos-wrap">
+      <video id="remoteVideo" autoplay playsinline muted></video>
+      <audio id="remoteAudio" autoplay></audio>
+      <video id="localVideo" autoplay playsinline muted></video>
+    </div>
+    <div class="call-controls">
+      <div class="call-control-wrap"><button id="acceptCallBtn" class="call-btn hidden" style="background:#25d366;" onclick="acceptIncomingCall()">📞</button><span class="call-control-label">जवाब दें</span></div>
+      <div class="call-control-wrap"><button id="muteCallBtn" class="call-btn" style="background:#34454f;" onclick="toggleCallMute()">🎙️</button><span class="call-control-label">Mute</span></div>
+      <div class="call-control-wrap"><button id="speakerCallBtn" class="call-btn" style="background:#34454f;" onclick="toggleSpeaker()">🔊</button><span class="call-control-label">Speaker</span></div>
+      <div class="call-control-wrap"><button id="flipCallBtn" class="call-btn" style="background:#34454f;" onclick="flipCamera()">🔄</button><span class="call-control-label">Camera flip</span></div>
+      <div class="call-control-wrap"><button class="call-btn" style="background:#ea0038;" onclick="endCall()">📵</button><span class="call-control-label">कॉल समाप्त</span></div>
+    </div>
+  </div>
+
+  <!-- STATUS COMPOSER / VIEWER -->
+  <div id="statusModal" class="modal hidden" onclick="if(event.target===this) closeModal('statusModal')">
+    <div class="modal-card">
+      <h3 style="margin-bottom:12px;">नया स्टेटस</h3>
+      <textarea id="statusTextInput" rows="4" placeholder="आज आपका क्या हाल है?" style="width:100%;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);resize:vertical;"></textarea>
+      <div class="input-group" style="text-align:left;margin-top:10px;">
+        <label>फोटो (वैकल्पिक)</label><input type="file" id="statusImageInput" accept="image/*" />
+      </div>
+      <button class="btn" onclick="publishStatus()">स्टेटस शेयर करें</button>
+      <button class="btn btn-secondary" onclick="closeModal('statusModal')">रद्द करें</button>
+    </div>
+  </div>
+  <div id="statusViewerModal" class="modal hidden" onclick="if(event.target===this) closeModal('statusViewerModal')">
+    <div class="modal-card">
+      <div id="statusViewerContent"></div>
+      <p id="statusViewerMeta" style="font-size:11px;color:var(--muted);margin-top:10px;"></p>
+      <button class="btn btn-secondary" onclick="closeModal('statusViewerModal')">बंद करें</button>
+    </div>
+  </div>
+  <div id="callHistoryModal" class="modal hidden" onclick="if(event.target===this) closeModal('callHistoryModal')">
+    <div class="modal-card" style="max-width:420px;">
+      <h3 style="margin-bottom:12px;">कॉल हिस्ट्री</h3>
+      <div id="callHistoryList" style="max-height:55vh;overflow-y:auto;text-align:left;"></div>
+      <button class="btn btn-secondary" onclick="closeModal('callHistoryModal')">बंद करें</button>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyDoSxtMpkHLm8N65bVyiUyTlBxeQDavH7I",
+      authDomain: "vindhya-messanger.firebaseapp.com",
+      databaseURL: "https://vindhya-messanger-default-rtdb.firebaseio.com",
+      projectId: "vindhya-messanger",
+      storageBucket: "vindhya-messanger.firebasestorage.app",
+      messagingSenderId: "1027156236558",
+      appId: "1:1027156236558:web:4f35341df073ae2164df5f",
+      measurementId: "G-519X9K17LN"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentUser = null;
+    let firebaseAuthUser = null;
+    let currentUserData = null;
+    let allUsersCache = {};
+    let myFriends = {};
+    let myBlocked = {};
+    let currentChatUser = null;
+    let chatListener = null;
+    let typingTimeout = null;
+    let statusCache = {};
+    let ringtoneTimer = null;
+    let callTimeout = null;
+    let audioContext = null;
+    let callStartedAt = 0;
+    let callDirection = "";
+    let callIsVideo = false;
+    let callMuted = false;
+    let speakerEnabled = true;
+    let cameraFacing = "user";
+    let callHistoryWritten = false;
+
+    // WebRTC Variables
+    let peerConnection = null;
+    let localStream = null;
+    let activeCallId = null;
+    let pendingIceCandidates = [];
+    // TURN credentials डालने पर अलग-अलग नेटवर्क/NAT पर कॉल की सफलता बेहतर होती है.
+    // अपने TURN provider से मिली जानकारी यहां भरें; खाली छोड़ने पर STUN fallback रहेगा.
+    const TURN_URLS = ""; // उदाहरण: "turn:your-server.example:3478?transport=udp"
+    const TURN_USERNAME = "";
+    const TURN_CREDENTIAL = "";
+    const rtcIceServers = [
+      { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }
+    ];
+    if (TURN_URLS && TURN_USERNAME && TURN_CREDENTIAL) {
+      rtcIceServers.push({ urls: TURN_URLS.split(",").map(x => x.trim()).filter(Boolean), username: TURN_USERNAME, credential: TURN_CREDENTIAL });
+    }
+    const rtcConfig = { iceServers: rtcIceServers, iceCandidatePoolSize: 10, bundlePolicy: "max-bundle" };
+
+    async function addRemoteIceCandidate(candidate) {
+      if (!candidate || !peerConnection) return;
+      if (!peerConnection.remoteDescription || !peerConnection.remoteDescription.type) {
+        pendingIceCandidates.push(candidate);
+        return;
+      }
+      try { await peerConnection.addIceCandidate(new RTCIceCandidate(candidate)); }
+      catch (err) { console.warn("ICE candidate add failed", err); }
+    }
+    async function flushPendingIceCandidates() {
+      const queued = pendingIceCandidates.splice(0);
+      for (const candidate of queued) await addRemoteIceCandidate(candidate);
+    }
+
+    // Share App Function
+    function shareMyApp() {
+      const appLink = window.location.href;
+      const myIdText = currentUser ? ` (मेरी User ID: ${currentUser})` : "";
+      const shareText = `Vindhya Chat Pro पर मेरे साथ फ्री पर्सनल चैट और वीडियो कॉल करें!${myIdText}\nऐप खोलने के लिए इस लिंक पर क्लिक करें: `;
+
+      if (navigator.share) {
+        navigator.share({
+          title: 'Vindhya Chat Pro',
+          text: shareText,
+          url: appLink
+        }).catch((err) => console.log('Share cancelled', err));
+      } else {
+        navigator.clipboard.writeText(shareText + appLink);
+        alert("ऐप का लिंक कॉपी हो गया है! अब WhatsApp पर पेस्ट करके दोस्तों को भेजें।");
+      }
+    }
+
+    // Theme Check
+    if (localStorage.getItem("vm_dark") === "1") document.body.classList.add("dark");
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark");
+      localStorage.setItem("vm_dark", document.body.classList.contains("dark") ? "1" : "0");
+    }
+
+
+    // Keep the welcome screen for at least 1.2 seconds, and until Firebase
+    // has decided whether to restore the saved session and the app is ready.
+    const vmSplashStartedAt = Date.now();
+    let vmSplashReady = false;
+    let vmSplashHidden = false;
+    function finishVindhyaSplash() {
+      vmSplashReady = true;
+      const remaining = Math.max(0, 1200 - (Date.now() - vmSplashStartedAt));
+      window.setTimeout(() => {
+        if (vmSplashHidden) return;
+        vmSplashHidden = true;
+        const splash = document.getElementById("vmWelcomeSplash");
+        if (!splash) return;
+        splash.classList.add("vm-splash-hidden");
+        window.setTimeout(() => splash.remove(), 400);
+      }, remaining);
+    }
+
+    // Firebase Authentication session is the source of truth.
+    firebase.auth().getRedirectResult().catch(err => showError(authErrorText(err)));
+    firebase.auth().onAuthStateChanged(async (authUser) => {
+      firebaseAuthUser = authUser;
+      const authScreen = document.getElementById("authScreen");
+      const appScreen = document.getElementById("appScreen");
+      document.body.classList.add("auth-ready");
+      if (!authUser) {
+        currentUser = null;
+        localStorage.removeItem("vm_user");
+        document.body.classList.add("auth-signed-out");
+        authScreen.classList.remove("hidden");
+        appScreen.classList.add("hidden");
+        finishVindhyaSplash();
+        return;
+      }
+      // A saved Firebase session exists: never reveal the login form while
+      // the numeric profile is being restored.
+      document.body.classList.remove("auth-signed-out");
+      authScreen.classList.add("hidden");
+      try {
+        const id = await ensureNumericUserProfile(authUser);
+        initApp(id);
+        finishVindhyaSplash();
+      } catch (e) {
+        console.error(e);
+        showError("प्रोफ़ाइल लोड नहीं हुई। Firebase Database Rules जाँचें और दोबारा कोशिश करें।");
+        finishVindhyaSplash();
+      }
+    });
+
+    function switchAuthTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((b, i) => b.classList.toggle("active", (tab === "login" && i === 0) || (tab === "signup" && i === 1)));
+      document.getElementById("loginForm").classList.toggle("hidden", tab !== "login");
+      document.getElementById("signupForm").classList.toggle("hidden", tab !== "signup");
+      document.getElementById("authError").innerText = "";
+    }
+    function showError(msg) { document.getElementById("authError").innerText = msg; }
+
+    async function allocatePermanentUserId() {
+      const counterRef = db.ref("meta/nextNumericUserId");
+      const result = await counterRef.transaction(v => (Number(v) >= 10000 ? Number(v) + 1 : 10001));
+      if (!result.committed) throw new Error("User ID generate nahi hui");
+      return String(result.snapshot.val() - 1);
+    }
+    async function ensureNumericUserProfile(authUser, displayNameOverride) {
+      const indexRef = db.ref("authUidIndex/" + authUser.uid);
+      const indexSnap = await indexRef.get();
+      if (indexSnap.exists()) {
+        const id = String(indexSnap.val());
+        const profileRef = db.ref("users/" + id);
+        const profileSnap = await profileRef.get();
+        if (profileSnap.exists()) {
+          const updates = { email: authUser.email || "", authUid: authUser.uid, online: true, lastSeen: Date.now() };
+          if (authUser.photoURL && !profileSnap.val().photo) updates.photo = authUser.photoURL;
+          if (displayNameOverride && !profileSnap.val().name) updates.name = displayNameOverride;
+          await profileRef.update(updates);
+          return id;
+        }
+      }
+      const id = await allocatePermanentUserId();
+      const profile = { id, name: displayNameOverride || authUser.displayName || (authUser.email || "User").split("@")[0], email: authUser.email || "", authUid: authUser.uid, photo: authUser.photoURL || "", online: true, lastSeen: Date.now(), createdAt: Date.now() };
+      const updates = {};
+      updates["users/" + id] = profile;
+      updates["authUidIndex/" + authUser.uid] = id;
+      // Grant the welcome bonus only during the first auth session of a newly
+      // created Firebase account. Rebuilt/legacy profiles do not qualify.
+      const createdAtMs = authUser.metadata && Date.parse(authUser.metadata.creationTime || "");
+      const signedInAtMs = authUser.metadata && Date.parse(authUser.metadata.lastSignInTime || "");
+      const isFreshRegistration = Number.isFinite(createdAtMs) && Number.isFinite(signedInAtMs) && Math.abs(signedInAtMs - createdAtMs) < 60000;
+      if (isFreshRegistration) {
+        updates["wallets/" + id] = { coins: 500, welcomeClaimed: true, welcomeGrantedAt: Date.now() };
+      }
+      await db.ref().update(updates);
+      return id;
+    }
+    async function registerUser() {
+      const name = document.getElementById("regName").value.trim();
+      const email = document.getElementById("regEmail").value.trim();
+      const pass = document.getElementById("regPass").value;
+      if (!name || !email || pass.length < 6) return showError("नाम, सही Email और कम से कम 6 अक्षर का पासवर्ड भरें।");
+      try {
+        const cred = await firebase.auth().createUserWithEmailAndPassword(email, pass);
+        await cred.user.updateProfile({ displayName: name });
+      } catch (err) { showError(authErrorText(err)); }
+    }
+    async function loginUser() {
+      const email = document.getElementById("loginEmail").value.trim();
+      const pass = document.getElementById("loginPass").value;
+      if (!email || !pass) return showError("Email और पासवर्ड भरें।");
+      try { await firebase.auth().signInWithEmailAndPassword(email, pass); }
+      catch (err) { showError(authErrorText(err)); }
+    }
+    async function signInWithGoogle() {
+      // Android WebView must use the native Google account chooser.
+      if (window.AndroidGoogleAuth && typeof window.AndroidGoogleAuth.startGoogleSignIn === "function") {
+        showError("");
+        window.AndroidGoogleAuth.startGoogleSignIn();
+        return;
+      }
+      // Normal browsers continue using Firebase's web OAuth flow.
+      try {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        await firebase.auth().signInWithPopup(provider);
+      } catch (err) {
+        if (err.code === "auth/popup-blocked" || err.code === "auth/operation-not-supported-in-this-environment") {
+          try { await firebase.auth().signInWithRedirect(new firebase.auth.GoogleAuthProvider()); }
+          catch (e) { showError(authErrorText(e)); }
+        } else showError(authErrorText(err));
+      }
+    }
+
+    window.onNativeGoogleSignInSuccess = async function(googleIdToken) {
+      try {
+        const credential = firebase.auth.GoogleAuthProvider.credential(googleIdToken);
+        await firebase.auth().signInWithCredential(credential);
+      } catch (err) {
+        showError(authErrorText(err));
+      }
+    };
+    window.onNativeGoogleSignInError = function(message) {
+      showError(message || "Google लॉगिन में समस्या आई।");
+    };
+    async function resetEmailPassword() {
+      const email = document.getElementById("loginEmail").value.trim();
+      if (!email) return showError("पहले Email लिखें, फिर पासवर्ड रीसेट दबाएं।");
+      try { await firebase.auth().sendPasswordResetEmail(email); alert("Password reset link आपके Email पर भेज दिया गया है।"); }
+      catch (err) { showError(authErrorText(err)); }
+    }
+    function authErrorText(err) {
+      const map = { "auth/email-already-in-use":"यह Email पहले से रजिस्टर है।", "auth/invalid-email":"Email सही नहीं है।", "auth/weak-password":"पासवर्ड कम से कम 6 अक्षर का रखें।", "auth/user-not-found":"इस Email से अकाउंट नहीं मिला।", "auth/wrong-password":"पासवर्ड गलत है।", "auth/invalid-credential":"Email या पासवर्ड गलत है।", "auth/popup-closed-by-user":"Google लॉगिन बंद कर दिया गया।", "auth/unauthorized-domain":"Firebase Console में इस वेबसाइट का domain Authorized करें।" };
+      return map[err.code] || (err.message || "लॉगिन में समस्या आई।");
+    }
+    async function logoutUser() {
+      try { if (currentUser) await db.ref("users/" + currentUser).update({ online: false, lastSeen: Date.now() }); await firebase.auth().signOut(); }
+      catch (e) { alert("Logout नहीं हो पाया: " + e.message); }
+    }
+
+    function renderAvatar(el, userObj) {
+      if (!el) return;
+      if (userObj && userObj.photo) {
+        el.innerHTML = `<img src="${userObj.photo}" alt="dp" />`;
+      } else {
+        const letter = (userObj && userObj.name ? userObj.name[0] : "U").toUpperCase();
+        el.innerHTML = letter;
+      }
+    }
+
+    function initApp(userId) {
+      currentUser = String(userId);
+      // Bind the home wallet only after the permanent numeric user ID is known.
+      // This guarantees the same wallets/{numericUserId} path used by Voice Rooms.
+      if (typeof initHomeWallet === "function") initHomeWallet();
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+
+      const myRef = db.ref("users/" + currentUser);
+      myRef.update({ online: true, lastSeen: Date.now() });
+      myRef.onDisconnect().update({ online: false, lastSeen: Date.now() });
+
+      db.ref("users").on("value", snap => {
+        allUsersCache = snap.val() || {};
+        currentUserData = allUsersCache[currentUser];
+        if (currentUserData) {
+          const stableId = document.getElementById("myStableId");
+          if (stableId) stableId.innerText = currentUser;
+          renderAvatar(document.getElementById("myTopAvatar"), currentUserData);
+        }
+        renderFriendsList();
+        if (currentChatUser && allUsersCache[currentChatUser]) {
+          updateChatPeerHeader(allUsersCache[currentChatUser]);
+        }
+      });
+
+      db.ref("friends/" + currentUser).on("value", snap => {
+        myFriends = snap.val() || {};
+        renderFriendsList();
+      });
+
+      db.ref("blocked/" + currentUser).on("value", snap => {
+        myBlocked = snap.val() || {};
+      });
+
+      db.ref("requests/" + currentUser).on("value", snap => {
+        const reqs = snap.val() || {};
+        const keys = Object.keys(reqs);
+        const badge = document.getElementById("reqBadge");
+        if (keys.length > 0) {
+          badge.innerText = keys.length;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+        renderRequestsList(reqs);
+      });
+
+      db.ref("statuses").on("value", snap => {
+        const raw = snap.val() || {};
+        const now = Date.now();
+        statusCache = {};
+        Object.keys(raw).forEach(uid => {
+          const entries = raw[uid] || {};
+          const fresh = Object.entries(entries).filter(([key, item]) => item && item.time && now - item.time < 24 * 60 * 60 * 1000);
+          if (fresh.length) statusCache[uid] = fresh.sort((a,b) => a[1].time - b[1].time);
+        });
+        renderStatusList();
+      });
+
+      // Incoming call signaling listener; report database permission errors clearly.
+      db.ref("calls/" + currentUser).on("value", snap => {
+        const callData = snap.val();
+        if (callData && callData.offer && callData.to === currentUser && !peerConnection) {
+          activeCallId = callData.from;
+          const caller = allUsersCache[callData.from] || { name: callData.from };
+          document.getElementById("callPeerName").innerText = caller.name || callData.from;
+          document.getElementById("callStatusText").innerText = callData.isVideo ? "इनकमिंग वीडियो कॉल..." : "इनकमिंग वॉइस कॉल...";
+          document.getElementById("acceptCallBtn").classList.remove("hidden");
+          document.getElementById("callOverlay").classList.remove("hidden");
+          callDirection = "incoming";
+          callIsVideo = !!callData.isVideo;
+          callHistoryWritten = false;
+          document.getElementById("localVideo").classList.toggle("hidden", !callData.isVideo);
+          document.getElementById("remoteVideo").classList.toggle("hidden", !callData.isVideo);
+          startCallTone("ring");
+          window.incomingCallData = callData;
+        } else if (!callData && peerConnection) {
+          cleanupCallUI();
+        }
+      }, error => {
+        console.error("Incoming call listener failed:", error);
+        document.getElementById("callStatusText").innerText = "कॉल सर्वर की अनुमति नहीं मिली। Firebase Rules में calls पढ़ने की अनुमति दें।";
+      });
+    }
+
+    function searchUsersLive() {
+      const q = document.getElementById("userSearchInput").value.trim().toLowerCase();
+      const sec = document.getElementById("searchResultsSection");
+      const list = document.getElementById("searchResultsList");
+      if (!q) {
+        sec.classList.add("hidden");
+        return;
+      }
+      sec.classList.remove("hidden");
+      list.innerHTML = "";
+      let found = 0;
+
+      Object.values(allUsersCache).forEach(u => {
+        if (!u || !u.id || u.id === currentUser) return;
+        const uname = (u.name || "").toLowerCase();
+        const uid = (u.id || "").toLowerCase();
+        if (uname.includes(q) || uid.includes(q)) {
+          found++;
+          const div = document.createElement("div");
+          div.className = "chat-item";
+          div.innerHTML = `
+            <div class="chat-item-left">
+              <div class="avatar">${u.photo ? `<img src="${u.photo}">` : (u.name ? u.name[0].toUpperCase() : 'U')}</div>
+              <div class="chat-meta">
+                <div class="chat-name">${u.name}</div>
+                <div class="chat-sub">@${u.id}</div>
+              </div>
+            </div>
+            <button class="btn" style="width:auto; padding:6px 12px; font-size:12px;">प्रोफ़ाइल देखें</button>
+          `;
+          div.onclick = () => previewUser(u.id);
+          list.appendChild(div);
+        }
+      });
+      if (found === 0) {
+        list.innerHTML = `<p style="padding:12px 14px; font-size:13px; color:var(--muted);">कोई यूज़र नहीं मिला।</p>`;
+      }
+    }
+
+    function previewUser(uid) {
+      const u = allUsersCache[uid];
+      if (!u) return;
+      renderAvatar(document.getElementById("previewAvatar"), u);
+      document.getElementById("previewAvatar").onclick = () => viewFullscreenPhoto(u.photo);
+      document.getElementById("previewName").innerText = u.name;
+      document.getElementById("previewId").innerText = "@" + u.id;
+
+      const actions = document.getElementById("previewActions");
+      if (myFriends[uid]) {
+        const isBlocked = !!(myBlocked && myBlocked[uid]);
+        actions.innerHTML = `<button class="btn" onclick="closeModal('userPreviewModal'); openChat('${uid}')">मैसेज भेजें 💬</button>
+          <button class="btn" style="background:#2563eb" onclick="closeModal('userPreviewModal'); currentChatUser='${uid}'; startCall(false)">Voice Call 📞</button>
+          <button class="btn" style="background:#7c3aed" onclick="closeModal('userPreviewModal'); currentChatUser='${uid}'; startCall(true)">Video Call 📹</button>
+          <button class="btn btn-secondary" onclick="toggleFriendBlock('${uid}')">${isBlocked ? 'Unblock' : 'Block'} 🚫</button>
+          <button class="btn btn-danger" onclick="unfriendUser('${uid}')">Unfriend</button>`;
+      } else {
+        actions.innerHTML = `<button class="btn" onclick="sendFriendRequest('${uid}')">फ्रेंड रिक्वेस्ट भेजें ➕</button>`;
+      }
+      document.getElementById("userPreviewModal").classList.remove("hidden");
+    }
+
+    async function toggleFriendBlock(uid) {
+      if (myBlocked && myBlocked[uid]) await db.ref(`blocked/${currentUser}/${uid}`).remove();
+      else await db.ref(`blocked/${currentUser}/${uid}`).set(true);
+      closeModal("userPreviewModal");
+    }
+    async function unfriendUser(uid) {
+      if (!confirm("क्या आप इस दोस्त को हटाना चाहते हैं?")) return;
+      await db.ref(`friends/${currentUser}/${uid}`).remove();
+      await db.ref(`friends/${uid}/${currentUser}`).remove();
+      closeModal("userPreviewModal");
+    }
+
+    async function sendFriendRequest(toId) {
+      await db.ref(`requests/${toId}/${currentUser}`).set({
+        from: currentUser,
+        time: Date.now()
+      });
+      alert("फ्रेंड रिक्वेस्ट भेज दी गई है!");
+      closeModal("userPreviewModal");
+    }
+
+    function openRequestsModal() {
+      document.getElementById("requestsModal").classList.remove("hidden");
+    }
+
+    function renderRequestsList(reqs) {
+      const box = document.getElementById("requestsList");
+      const keys = Object.keys(reqs);
+      if (keys.length === 0) {
+        box.innerHTML = `<p style="text-align:center; color:var(--muted); padding:16px;">कोई नई रिक्वेस्ट नहीं है।</p>`;
+        return;
+      }
+      box.innerHTML = "";
+      keys.forEach(fromId => {
+        const u = allUsersCache[fromId] || { name: fromId, id: fromId };
+        const div = document.createElement("div");
+        div.className = "chat-item";
+        div.innerHTML = `
+          <div class="chat-item-left">
+            <div class="avatar">${u.photo ? `<img src="${u.photo}">` : (u.name ? u.name[0].toUpperCase() : 'U')}</div>
+            <div>
+              <div class="chat-name">${u.name}</div>
+              <div class="chat-sub">@${u.id}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn" style="padding:6px 10px; font-size:12px;" onclick="acceptRequest('${fromId}')">✓</button>
+            <button class="btn btn-danger" style="padding:6px 10px; font-size:12px;" onclick="rejectRequest('${fromId}')">✕</button>
+          </div>
+        `;
+        box.appendChild(div);
+      });
+    }
+
+    async function acceptRequest(fromId) {
+      await db.ref(`friends/${currentUser}/${fromId}`).set(true);
+      await db.ref(`friends/${fromId}/${currentUser}`).set(true);
+      await db.ref(`requests/${currentUser}/${fromId}`).remove();
+    }
+
+    async function rejectRequest(fromId) {
+      await db.ref(`requests/${currentUser}/${fromId}`).remove();
+    }
+
+    function renderFriendsList() {
+      renderProfileFriendsList();
+      const list = document.getElementById("friendsList");
+      if (!list) return;
+      const fIds = Object.keys(myFriends);
+      if (fIds.length === 0) {
+        list.innerHTML = `<p style="text-align:center; color:var(--muted); padding:24px; font-size:14px;">अभी कोई दोस्त नहीं जुड़ा है। ऊपर सर्च बॉक्स से किसी को खोजें या 📤 बटन से दोस्तों को बुलाएं।</p>`;
+        return;
+      }
+      list.innerHTML = "";
+      fIds.forEach(fid => {
+        const u = allUsersCache[fid];
+        if (!u) return;
+        const div = document.createElement("div");
+        div.className = "chat-item";
+        div.innerHTML = `
+          <div class="chat-item-left">
+            <div class="avatar">${u.photo ? `<img src="${u.photo}">` : (u.name ? u.name[0].toUpperCase() : 'U')}</div>
+            <div class="chat-meta">
+              <div class="chat-name">${u.name}</div>
+              <div class="chat-sub">${u.online ? '<span class="online-dot"></span>Online' : 'Offline'}</div>
+            </div>
+          </div>
+        `;
+        div.onclick = () => openChat(fid);
+        list.appendChild(div);
+      });
+    }
+
+    function getChatRoomId(u1, u2) {
+      return [u1, u2].sort().join("_");
+    }
+
+    function openChat(peerId) {
+      currentChatUser = peerId;
+      document.getElementById("homeView").classList.add("hidden");
+      document.getElementById("chatView").classList.remove("hidden");
+
+      const peer = allUsersCache[peerId];
+      if (peer) updateChatPeerHeader(peer);
+
+      const roomId = getChatRoomId(currentUser, peerId);
+      if (chatListener) db.ref("messages/" + roomId).off("value", chatListener);
+
+      chatListener = db.ref("messages/" + roomId).on("value", snap => {
+        const msgs = snap.val() || {};
+        renderMessages(msgs, roomId);
+      });
+
+      db.ref(`typing/${roomId}/${peerId}`).on("value", snap => {
+        if (snap.val() === true) {
+          document.getElementById("chatPeerStatus").innerText = "typing...";
+        } else if (allUsersCache[peerId]) {
+          updateChatPeerHeader(allUsersCache[peerId]);
+        }
+      });
+    }
+
+    function updateChatPeerHeader(peer) {
+      document.getElementById("chatPeerName").innerText = peer.name;
+      renderAvatar(document.getElementById("chatPeerAvatar"), peer);
+      const statusEl = document.getElementById("chatPeerStatus");
+      if (peer.online) {
+        statusEl.innerText = "Online";
+      } else if (peer.lastSeen) {
+        const d = new Date(peer.lastSeen);
+        statusEl.innerText = "Last seen: " + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } else {
+        statusEl.innerText = "Offline";
+      }
+    }
+
+    function closeChat() {
+      currentChatUser = null;
+      document.getElementById("chatView").classList.add("hidden");
+      document.getElementById("homeView").classList.remove("hidden");
+    }
+
+    function renderMessages(msgs, roomId) {
+      const box = document.getElementById("messagesBox");
+      box.innerHTML = "";
+      Object.entries(msgs).forEach(([key, m]) => {
+        const isMe = m.sender === currentUser;
+        if (!isMe && !m.seen) {
+          db.ref(`messages/${roomId}/${key}/seen`).set(true);
+        }
+        const div = document.createElement("div");
+        const isCallLog = m.type === "call";
+        div.className = "msg " + (isCallLog ? "call-log-msg" : (isMe ? "me" : "other"));
+        const timeStr = new Date(m.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        let contentHtml = "";
+        if (isCallLog) {
+          const missed = m.outcome === "missed";
+          const rejected = m.outcome === "rejected";
+          const callLabel = missed ? "मिस्ड कॉल" : rejected ? "कॉल अस्वीकार" : "कॉल समाप्त";
+          const callIcon = m.isVideo ? "📹" : "📞";
+          const mins = Math.floor((m.duration || 0) / 60);
+          const secs = String((m.duration || 0) % 60).padStart(2, "0");
+          contentHtml = `<div class="call-log-inner"><span class="call-log-icon">${callIcon}</span><div><div class="call-log-title">${callLabel}</div><div class="call-log-sub">${m.isVideo ? "वीडियो कॉल" : "वॉइस कॉल"} · ${mins}:${secs}</div></div></div>`;
+        }
+        if (m.image) {
+          contentHtml += `<img src="${m.image}" class="chat-img" onclick="viewFullscreenPhoto('${m.image}')" />`;
+        }
+        if (m.text) {
+          contentHtml += `<div>${escapeHtml(m.text)}</div>`;
+        }
+
+        div.innerHTML = `
+          ${contentHtml}
+          <div class="msg-footer">
+            <span>${timeStr}</span>
+            ${isMe ? `<span>${m.seen ? '✓✓' : '✓'}</span>` : ''}
+          </div>
+        `;
+        if (isMe) {
+          div.oncontextmenu = (e) => {
+            e.preventDefault();
+            if (confirm("यह मैसेज डिलीट करें?")) {
+              db.ref(`messages/${roomId}/${key}`).remove();
+            }
+          };
+        }
+        box.appendChild(div);
+      });
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.innerText = text;
+      return div.innerHTML;
+    }
+
+    async function sendMessage() {
+      if (!currentChatUser) return;
+      if (myBlocked[currentChatUser]) return alert("आपने इस यूज़र को ब्लॉक किया है।");
+      const peerBlockedSnap = await db.ref(`blocked/${currentChatUser}/${currentUser}`).get();
+      if (peerBlockedSnap.exists()) return alert("आप इस यूज़र को मैसेज नहीं भेज सकते।");
+
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const roomId = getChatRoomId(currentUser, currentChatUser);
+      const sentAt = Date.now();
+      await db.ref("messages/" + roomId).push({ sender: currentUser, text, time: sentAt, seen: false });
+      await Promise.all([
+        db.ref(`chatContacts/${currentUser}/${currentChatUser}`).set({ lastTime: sentAt, lastText: text.slice(0, 90) }),
+        db.ref(`chatContacts/${currentChatUser}/${currentUser}`).set({ lastTime: sentAt, lastText: text.slice(0, 90) })
+      ]);
+      input.value = "";
+      db.ref(`typing/${roomId}/${currentUser}`).set(false);
+    }
+
+    // Optimized Image Compression (550px width, 0.6 quality to save Firebase free tier)
+    function sendImageMessage(event) {
+      const file = event.target.files[0];
+      if (!file || !currentChatUser) return;
+      compressImage(file, 550, 0.6, async (base64) => {
+        const roomId = getChatRoomId(currentUser, currentChatUser);
+        const sentAt = Date.now();
+        await db.ref("messages/" + roomId).push({ sender: currentUser, image: base64, time: sentAt, seen: false });
+        await Promise.all([
+          db.ref(`chatContacts/${currentUser}/${currentChatUser}`).set({ lastTime: sentAt, lastText: "📷 Photo" }),
+          db.ref(`chatContacts/${currentChatUser}/${currentUser}`).set({ lastTime: sentAt, lastText: "📷 Photo" })
+        ]);
+      });
+      event.target.value = "";
+    }
+
+    function handleTyping() {
+      if (!currentChatUser) return;
+      const roomId = getChatRoomId(currentUser, currentChatUser);
+      db.ref(`typing/${roomId}/${currentUser}`).set(true);
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => {
+        db.ref(`typing/${roomId}/${currentUser}`).set(false);
+      }, 1500);
+    }
+
+    function openMyProfile() {
+      if (!currentUserData) return;
+      renderAvatar(document.getElementById("profileModalAvatar"), currentUserData);
+      document.getElementById("editMyName").value = currentUserData.name || "";
+      const sid = document.getElementById("myStableId"); if (sid) sid.innerText = currentUser;
+      document.getElementById("myProfileModal").classList.remove("hidden");
+    }
+    function openFriendsListModal() {
+      renderProfileFriendsList();
+      document.getElementById("friendsListModal").classList.remove("hidden");
+    }
+    function renderProfileFriendsList() {
+      const box = document.getElementById("profileFriendsList"); if (!box) return;
+      const ids = Object.keys(myFriends || {});
+      if (!ids.length) { box.innerHTML = '<p style="text-align:center;padding:18px;color:var(--muted);">अभी कोई दोस्त नहीं है। Search से दोस्त जोड़ें।</p>'; return; }
+      box.innerHTML = "";
+      ids.forEach(id => { const u = allUsersCache[id]; if (!u) return; const row = document.createElement("div"); row.className = "chat-item"; row.innerHTML = `<div class="chat-item-left"><div class="avatar">${u.photo ? `<img src="${u.photo}">` : (u.name||'U').charAt(0)}</div><div><div class="chat-name">${escapeHtml(u.name||'User')}</div><div class="chat-sub">@${escapeHtml(id)}</div></div></div>`; row.onclick = () => { closeModal('friendsListModal'); previewUser(id); }; box.appendChild(row); });
+    }
+    function openSettingsMenu() { document.getElementById("settingsModal").classList.remove("hidden"); }
+    function toggleLanguage() { const en = document.documentElement.lang !== 'en'; document.documentElement.lang = en ? 'en' : 'hi'; alert(en ? 'Language preference set to English. Some app labels may remain Hindi.' : 'भाषा हिंदी पर सेट की गई।'); localStorage.setItem('vm_lang', en ? 'en' : 'hi'); }
+
+    function uploadProfilePhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      compressImage(file, 300, 0.65, async (base64) => {
+        await db.ref("users/" + currentUser + "/photo").set(base64);
+        renderAvatar(document.getElementById("profileModalAvatar"), { photo: base64 });
+      });
+      event.target.value = "";
+    }
+
+    async function removeProfilePhoto() {
+      await db.ref("users/" + currentUser + "/photo").set("");
+      renderAvatar(document.getElementById("profileModalAvatar"), { name: currentUserData.name, photo: "" });
+    }
+
+    async function saveProfileName() {
+      const newName = document.getElementById("editMyName").value.trim();
+      if (!newName) return;
+      await db.ref("users/" + currentUser + "/name").set(newName);
+      closeModal("myProfileModal");
+    }
+
+    function compressImage(file, maxWidth, quality, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          let w = img.width, h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function viewFullscreenPhoto(src) {
+      if (!src) return;
+      document.getElementById("fullPhotoImg").src = src;
+      document.getElementById("photoViewer").classList.remove("hidden");
+    }
+
+    function closePhotoViewer() {
+      document.getElementById("photoViewer").classList.add("hidden");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add("hidden");
+    }
+
+    function openChatMenu() {
+      const isBlocked = !!myBlocked[currentChatUser];
+      document.getElementById("blockToggleBtn").innerText = isBlocked ? "अनब्लॉक करें" : "ब्लॉक करें";
+      document.getElementById("chatMenuModal").classList.remove("hidden");
+    }
+
+    async function clearFullChat() {
+      if (!confirm("क्या आप वाकई पूरी चैट डिलीट करना चाहते हैं?")) return;
+      const roomId = getChatRoomId(currentUser, currentChatUser);
+      await db.ref("messages/" + roomId).remove();
+      closeModal("chatMenuModal");
+    }
+
+    async function toggleBlockUser() {
+      if (myBlocked[currentChatUser]) {
+        await db.ref(`blocked/${currentUser}/${currentChatUser}`).remove();
+      } else {
+        await db.ref(`blocked/${currentUser}/${currentChatUser}`).set(true);
+      }
+      closeModal("chatMenuModal");
+    }
+
+    async function removeFriend() {
+      if (!confirm("इस दोस्त को लिस्ट से हटाएं?")) return;
+      await db.ref(`friends/${currentUser}/${currentChatUser}`).remove();
+      await db.ref(`friends/${currentChatUser}/${currentUser}`).remove();
+      closeModal("chatMenuModal");
+      closeChat();
+    }
+
+    // WebRTC Voice & Video Call + call controls/history
+    function playToneOnce() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        if (!audioContext) audioContext = new AC();
+        if (audioContext.state === "suspended") audioContext.resume();
+        const osc = audioContext.createOscillator(), gain = audioContext.createGain();
+        osc.type = "sine"; osc.frequency.value = 440; gain.gain.value = 0.045;
+        osc.connect(gain); gain.connect(audioContext.destination);
+        osc.start(); osc.stop(audioContext.currentTime + 0.45);
+      } catch (e) { console.log("Tone unavailable", e); }
+    }
+    function startCallTone(kind) {
+      stopCallTone();
+      let step = 0;
+      const tick = () => {
+        if (kind === "ring" ? step % 6 < 3 : step % 8 < 2) playToneOnce();
+        step++;
+      };
+      tick(); ringtoneTimer = setInterval(tick, 650);
+    }
+    function stopCallTone() {
+      if (ringtoneTimer) clearInterval(ringtoneTimer);
+      ringtoneTimer = null;
+    }
+    function setCallButtons() {
+      const mute = document.getElementById("muteCallBtn"), speaker = document.getElementById("speakerCallBtn");
+      if (mute) { mute.innerText = callMuted ? "🔇" : "🎙️"; mute.style.background = callMuted ? "#b7791f" : "#34454f"; }
+      if (speaker) { speaker.innerText = speakerEnabled ? "🔊" : "🔈"; speaker.style.background = speakerEnabled ? "#087f5b" : "#34454f"; }
+    }
+    function toggleCallMute() {
+      if (!localStream) return;
+      callMuted = !callMuted;
+      localStream.getAudioTracks().forEach(track => track.enabled = !callMuted);
+      setCallButtons();
+    }
+    function toggleSpeaker() {
+      speakerEnabled = !speakerEnabled;
+      const audio = document.getElementById("remoteAudio");
+      if (audio) audio.volume = speakerEnabled ? 1 : 0.25;
+      setCallButtons();
+    }
+    async function flipCamera() {
+      if (!localStream || !callIsVideo || !peerConnection) return;
+      const oldTrack = localStream.getVideoTracks()[0];
+      if (!oldTrack) return;
+      cameraFacing = cameraFacing === "user" ? "environment" : "user";
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { exact: cameraFacing } }, audio: false });
+        const newTrack = stream.getVideoTracks()[0];
+        const sender = peerConnection.getSenders().find(x => x.track && x.track.kind === "video");
+        if (sender) await sender.replaceTrack(newTrack);
+        localStream.removeTrack(oldTrack); localStream.addTrack(newTrack); oldTrack.stop();
+        document.getElementById("localVideo").srcObject = localStream;
+      } catch (e) {
+        cameraFacing = cameraFacing === "user" ? "environment" : "user";
+        alert("कैमरा फ्लिप उपलब्ध नहीं है। कैमरा अनुमति और डिवाइस सपोर्ट जांचें।");
+      }
+    }
+    async function writeCallHistory(peerId, direction, outcome) {
+      if (!currentUser || !peerId || callHistoryWritten) return;
+      callHistoryWritten = true;
+      const duration = callStartedAt ? Math.max(0, Math.floor((Date.now() - callStartedAt) / 1000)) : 0;
+      const item = { peer: peerId, direction, outcome, isVideo: callIsVideo, time: Date.now(), duration };
+      try {
+        await db.ref("callHistory/" + currentUser).push(item);
+        await db.ref("callHistory/" + peerId).push({
+          peer: currentUser, direction: direction === "incoming" ? "outgoing" : "incoming",
+          outcome, isVideo: callIsVideo, time: item.time, duration
+        });
+
+        // Add one WhatsApp-style call entry to the shared friend chat, from caller only.
+        if (direction === "outgoing") {
+          const roomId = getChatRoomId(currentUser, peerId);
+          await db.ref("messages/" + roomId).push({
+            sender: currentUser, type: "call", outcome,
+            isVideo: callIsVideo, duration, time: item.time, seen: false
+          });
+        }
+      } catch (e) { console.warn("Call history could not be saved", e); }
+    }
+    async function openCallHistory() {
+      document.getElementById("callHistoryModal").classList.remove("hidden");
+      const box = document.getElementById("callHistoryList");
+      box.innerHTML = '<p style="padding:12px;color:var(--muted);">लोड हो रहा है...</p>';
+      try {
+        const snap = await db.ref("callHistory/" + currentUser).limitToLast(60).get();
+        const entries = Object.values(snap.val() || {}).sort((a,b) => b.time - a.time);
+        if (!entries.length) { box.innerHTML = '<p style="padding:14px;text-align:center;color:var(--muted);">अभी कोई कॉल रिकॉर्ड नहीं है।</p>'; return; }
+        box.innerHTML = "";
+        entries.forEach(item => {
+          const peer = allUsersCache[item.peer] || { name: item.peer };
+          const date = new Date(item.time).toLocaleString();
+          const duration = `${Math.floor((item.duration || 0)/60)}:${String((item.duration || 0)%60).padStart(2,"0")}`;
+          const label = item.outcome === "missed" ? "मिस्ड कॉल" : item.outcome === "rejected" ? "कॉल अस्वीकार" : "कनेक्टेड/समाप्त";
+          const div = document.createElement("div"); div.className = "chat-item";
+          div.innerHTML = `<div><div class="chat-name">${escapeHtml(peer.name || item.peer)} ${item.isVideo ? "📹" : "📞"}</div><div class="chat-sub">${item.direction === "incoming" ? "इनकमिंग" : "आउटगोइंग"} · ${label} · ${duration}</div><div class="chat-sub">${date}</div></div>`;
+          box.appendChild(div);
+        });
+      } catch (e) { box.innerHTML = '<p style="padding:12px;color:var(--muted);">कॉल हिस्ट्री लोड नहीं हो सकी। Firebase Rules जांचें।</p>'; }
+    }
+    async function startCall(isVideo) {
+      if (!currentChatUser || peerConnection) return;
+      activeCallId = currentChatUser;
+      callDirection = "outgoing";
+      callIsVideo = !!isVideo;
+      callStartedAt = 0;
+      callHistoryWritten = false;
+      callMuted = false;
+      speakerEnabled = true;
+      cameraFacing = "user";
+
+      const peer = allUsersCache[currentChatUser];
+      document.getElementById("callPeerName").innerText = peer ? peer.name : currentChatUser;
+      document.getElementById("callStatusText").innerText = "कॉल की जा रही है...";
+      document.getElementById("acceptCallBtn").classList.add("hidden");
+      document.getElementById("localVideo").classList.toggle("hidden", !isVideo);
+      document.getElementById("remoteVideo").classList.toggle("hidden", !isVideo);
+      document.getElementById("callOverlay").classList.remove("hidden");
+      setCallButtons();
+
+      try {
+        if (!window.isSecureContext) throw new Error("INSECURE_CONTEXT: कॉल के लिए वेबसाइट HTTPS पर होनी चाहिए।");
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("इस ब्राउज़र में कॉलिंग सपोर्ट उपलब्ध नहीं है।");
+
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: isVideo ? { facingMode: "user" } : false,
+          audio: true
+        });
+        document.getElementById("localVideo").srcObject = localStream;
+
+        peerConnection = new RTCPeerConnection(rtcConfig);
+        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+        configurePeerConnection("outgoing");
+
+        const ref = db.ref("calls/" + currentChatUser);
+        const offer = await peerConnection.createOffer();
+        await peerConnection.setLocalDescription(offer);
+
+        // The database write below triggers the recipient's incoming-call listener.
+        await ref.set({
+          from: currentUser,
+          to: currentChatUser,
+          isVideo: !!isVideo,
+          status: "ringing",
+          createdAt: firebase.database.ServerValue.TIMESTAMP,
+          offer: { type: offer.type, sdp: offer.sdp }
+        });
+
+        document.getElementById("callStatusText").innerText = "रिंग हो रही है...";
+        startCallTone("outgoing");
+
+        ref.child("answer").on("value", async snap => {
+          const ans = snap.val();
+          if (ans && peerConnection && !peerConnection.currentRemoteDescription) {
+            try {
+              await peerConnection.setRemoteDescription(new RTCSessionDescription(ans));
+              await flushPendingIceCandidates();
+              stopCallTone();
+              document.getElementById("callStatusText").innerText = "कनेक्ट हो रहा है...";
+            } catch (err) { console.error("Answer apply failed:", err); }
+          }
+        }, err => {
+          console.error("Answer listener failed:", err);
+          document.getElementById("callStatusText").innerText = "कॉल का जवाब नहीं मिल रहा। Firebase Rules जांचें।";
+        });
+
+        ref.child("calleeCandidates").on("child_added", snap => {
+          if (snap.val()) addRemoteIceCandidate(snap.val());
+        }, err => console.error("ICE listener failed:", err));
+
+        if (callTimeout) clearTimeout(callTimeout);
+        callTimeout = setTimeout(async () => {
+          if (peerConnection && !callStartedAt) {
+            document.getElementById("callStatusText").innerText = "कोई जवाब नहीं मिला।";
+            await writeCallHistory(currentChatUser, "outgoing", "missed");
+            await db.ref("calls/" + currentChatUser).remove().catch(() => {});
+            cleanupCallUI();
+          }
+        }, 45000);
+      } catch (e) {
+        console.error("Call start failed:", e);
+        stopCallTone();
+        const msg = e && e.message ? e.message : String(e);
+        if (e && e.code === "PERMISSION_DENIED" || /permission_denied|permission/i.test(msg)) {
+          alert("कॉल दूसरे यूजर तक नहीं भेजी जा सकी। Firebase Realtime Database Rules में calls/ पढ़ने और लिखने की अनुमति नहीं है।");
+        } else if (/INSECURE_CONTEXT/.test(msg)) {
+          alert("कॉल के लिए वेबसाइट HTTPS पर होनी चाहिए।");
+        } else if (/NotAllowedError|Permission denied/i.test(msg)) {
+          alert("माइक्रोफोन/कैमरा की अनुमति दें, फिर दोबारा कॉल करें।");
+        } else {
+          alert("कॉल शुरू नहीं हो सकी: " + msg);
+        }
+        if (currentChatUser) await writeCallHistory(currentChatUser, "outgoing", "missed");
+        cleanupCallUI();
+      }
+    }
+    function configurePeerConnection(direction) {
+      peerConnection.ontrack = e => {
+        const stream = e.streams[0];
+        document.getElementById("remoteVideo").srcObject = stream;
+        document.getElementById("remoteAudio").srcObject = stream;
+        document.getElementById("remoteAudio").play().catch(() => {});
+        stopCallTone(); if (!callStartedAt) callStartedAt = Date.now();
+        document.getElementById("callStatusText").innerText = "कॉल कनेक्टेड";
+      };
+      const ref = db.ref("calls/" + (direction === "outgoing" ? currentChatUser : currentUser));
+      peerConnection.onicecandidate = e => {
+        if (e.candidate) ref.child(direction === "outgoing" ? "callerCandidates" : "calleeCandidates").push(e.candidate.toJSON());
+      };
+      peerConnection.onconnectionstatechange = () => {
+        if (!peerConnection) return;
+        const state = peerConnection.connectionState;
+        if (state === "connected") document.getElementById("callStatusText").innerText = "कॉल कनेक्टेड";
+        else if (state === "connecting" || state === "disconnected") document.getElementById("callStatusText").innerText = "नेटवर्क कमजोर है, दोबारा कनेक्ट हो रहा है...";
+        else if (state === "failed") document.getElementById("callStatusText").innerText = "कनेक्शन नहीं बन पाया। नेटवर्क बदलकर फिर कोशिश करें।";
+      };
+      peerConnection.oniceconnectionstatechange = () => {
+        if (peerConnection && peerConnection.iceConnectionState === "failed") {
+          peerConnection.restartIce();
+        }
+      };
+    }
+    async function acceptIncomingCall() {
+      const data = window.incomingCallData;
+      if (!data || peerConnection || data.to !== currentUser) return;
+      stopCallTone(); callDirection = "incoming"; activeCallId = data.from; callIsVideo = !!data.isVideo;
+      callStartedAt = 0; callHistoryWritten = false; callMuted = false; speakerEnabled = true; cameraFacing = "user";
+      document.getElementById("acceptCallBtn").classList.add("hidden");
+      document.getElementById("callStatusText").innerText = "कनेक्ट हो रहा है...";
+      document.getElementById("localVideo").classList.toggle("hidden", !data.isVideo);
+      document.getElementById("remoteVideo").classList.toggle("hidden", !data.isVideo); setCallButtons();
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: data.isVideo ? { facingMode: "user" } : false, audio: true });
+        document.getElementById("localVideo").srcObject = localStream;
+        peerConnection = new RTCPeerConnection(rtcConfig);
+        localStream.getTracks().forEach(t => peerConnection.addTrack(t, localStream));
+        configurePeerConnection("incoming");
+        const ref = db.ref("calls/" + currentUser);
+        await peerConnection.setRemoteDescription(new RTCSessionDescription(data.offer));
+        await flushPendingIceCandidates();
+        const answer = await peerConnection.createAnswer(); await peerConnection.setLocalDescription(answer);
+        await ref.child("answer").set({ type: answer.type, sdp: answer.sdp });
+        await ref.child("status").set("accepted");
+        ref.child("callerCandidates").on("child_added", snap => {
+          if (snap.val()) addRemoteIceCandidate(snap.val());
+        });
+      } catch (e) {
+        console.error(e); alert("कॉल स्वीकार नहीं हो सकी। माइक्रोफोन/कैमरा अनुमति जांचें।");
+        await writeCallHistory(activeCallId, "incoming", "missed"); cleanupCallUI();
+      }
+    }
+    async function endCall() {
+      stopCallTone();
+      const peerId = activeCallId;
+      const outcome = callStartedAt ? "connected" : (callDirection === "incoming" ? "rejected" : "missed");
+      if (peerId) await writeCallHistory(peerId, callDirection || "outgoing", outcome);
+      if (peerId) await db.ref("calls/" + peerId).remove().catch(() => {});
+      if (currentUser) await db.ref("calls/" + currentUser).remove().catch(() => {});
+      cleanupCallUI();
+    }
+    function cleanupCallUI() {
+      stopCallTone();
+      if (callTimeout) { clearTimeout(callTimeout); callTimeout = null; }
+      if (peerConnection) { peerConnection.close(); peerConnection = null; }
+      pendingIceCandidates = [];
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      document.getElementById("remoteVideo").srcObject = null;
+      document.getElementById("remoteAudio").srcObject = null;
+      document.getElementById("callOverlay").classList.add("hidden");
+      document.getElementById("acceptCallBtn").classList.add("hidden");
+      callStartedAt = 0; callMuted = false; speakerEnabled = true;
+      activeCallId = null; window.incomingCallData = null;
+    }
+
+    // 24-hour WhatsApp-style text/photo status
+    function renderStatusList() {
+      const list = document.getElementById("statusList"); if (!list) return;
+      list.innerHTML = ""; const ids = Object.keys(statusCache);
+      if (!ids.length) { list.innerHTML = '<span style="font-size:12px;color:var(--muted);">अभी कोई नया स्टेटस नहीं है।</span>'; return; }
+      ids.forEach(uid => {
+        const entries = statusCache[uid], user = allUsersCache[uid] || { name: uid };
+        const latest = entries[entries.length - 1][1];
+        const item = document.createElement("div"); item.className = "status-item";
+        const ring = document.createElement("div"); ring.className = "status-ring";
+        const inner = document.createElement("div");
+        if (latest.image) { const img = document.createElement("img"); img.src = latest.image; inner.appendChild(img); }
+        else inner.textContent = (user.name || uid).charAt(0).toUpperCase();
+        ring.appendChild(inner);
+        const name = document.createElement("div"); name.textContent = uid === currentUser ? "मेरा स्टेटस" : (user.name || uid);
+        item.append(ring,name); item.onclick = () => viewUserStatus(uid); list.appendChild(item);
+      });
+    }
+    function openStatusComposer() {
+      document.getElementById("statusTextInput").value = "";
+      document.getElementById("statusImageInput").value = "";
+      document.getElementById("statusModal").classList.remove("hidden");
+    }
+    async function publishStatus() {
+      const textValue = document.getElementById("statusTextInput").value.trim();
+      const file = document.getElementById("statusImageInput").files[0];
+      if (!textValue && !file) return alert("स्टेटस में टेक्स्ट लिखें या फोटो चुनें।");
+      const save = async imageData => {
+        await db.ref("statuses/" + currentUser).push({ text: textValue, image: imageData || "", time: Date.now() });
+        closeModal("statusModal");
+      };
+      if (file) compressImage(file, 700, 0.68, save); else await save("");
+    }
+    function viewUserStatus(uid) {
+      const entries = statusCache[uid] || []; if (!entries.length) return;
+      const entry = entries[entries.length - 1][1], user = allUsersCache[uid] || { name: uid };
+      const content = document.getElementById("statusViewerContent"); content.innerHTML = "";
+      if (entry.image) {
+        const img = document.createElement("img"); img.src = entry.image;
+        img.style.cssText = "width:100%;max-height:45vh;object-fit:contain;border-radius:10px;background:#111;";
+        content.appendChild(img);
+      }
+      if (entry.text) { const text = document.createElement("div"); text.className = "status-text"; text.textContent = entry.text; content.appendChild(text); }
+      document.getElementById("statusViewerMeta").textContent = (user.name || uid) + " · " + new Date(entry.time).toLocaleString();
+      document.getElementById("statusViewerModal").classList.remove("hidden");
+    }
+
+  </script>
+  <!-- Vindhya Game Zone Popup -->
+<div id="gamesModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:99999; justify-content:center; align-items:center; padding:20px;">
+  <div style="background:var(--panel, #1e1e1e); color:var(--text, #fff); padding:22px; border-radius:16px; width:100%; max-width:350px; text-align:center; border:1px solid var(--border, #333); box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+    <h3 style="margin:0 0 5px 0; color:#ffb300;">🎮 Vindhya Game Zone</h3>
+    <p style="font-size:12px; color:var(--muted, #aaa); margin:0 0 15px 0;">Khelne ke liye game par touch karein</p>
+    
+    <!-- Ludo Game Card -->
+    <div onclick="launchLudoGame()" style="background:linear-gradient(135deg, #ff512f, #dd2476); color:#fff; padding:18px; border-radius:14px; cursor:pointer; margin-bottom:15px; box-shadow:0 5px 15px rgba(221,36,118,0.4);">
+      <div style="font-size:40px; margin-bottom:5px;">🎲</div>
+      <h4 style="margin:0; font-size:18px;">Ludo Pro + Voice Chat</h4>
+      <p style="margin:6px 0 0 0; font-size:12px; opacity:0.9;">Single Player • Offline Pass & Play • Online Room</p>
+    </div>
+
+    <button onclick="document.getElementById('gamesModal').style.display='none'" class="btn btn-secondary" style="margin-top:0;">Band Karein</button>
+  </div>
+</div>
+
+<script>
+function openGamesModal() {
+  document.getElementById('gamesModal').style.display = 'flex';
+}
+
+function launchLudoGame() {
+  let uid = 'player';
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const val = localStorage.getItem(localStorage.key(i));
+      if (val && val.includes('"id"')) {
+        const parsed = JSON.parse(val);
+        if (parsed && parsed.id) { uid = parsed.id; break; }
+      }
+    }
+  } catch (e) {}
+  window.location.href = `games/ludo.html?uid=${uid}`;
+}
+</script>
+<!-- Combined: Games Modal + Coin Wallet Modal + Bottom Navigation Bar -->
+<style>
+  body { padding-bottom: 68px !important; }
+  .vm-bottom-nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 64px;
+    background: rgba(15, 23, 42, 0.97); backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    display: flex; justify-content: space-around; align-items: center;
+    z-index: 99990; box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .vm-nav-tab {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; color: #94a3b8; font-size: 11px; font-weight: 700;
+    cursor: pointer; gap: 3px;
+  }
+  .vm-nav-tab.active { color: #38bdf8; }
+  .vm-nav-icon { font-size: 19px; }
+  .vm-room-center {
+    position: relative; top: -12px;
+    background: linear-gradient(135deg, #ec4899, #8b5cf6);
+    color: #fff !important; padding: 8px 16px; border-radius: 26px;
+    box-shadow: 0 6px 18px rgba(236, 72, 153, 0.5);
+    border: 2px solid #0f172a; display: flex; flex-direction: column;
+    align-items: center; cursor: pointer;
+  }
+  .vm-room-center span:first-child { font-size: 19px; line-height: 1.1; }
+  .vm-room-center span:last-child { font-size: 10px; font-weight: 800; }
+  #gamesModal, #vmHomeWalletModal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    z-index: 999999; justify-content: center; align-items: center; padding: 20px;
+  }
+  #gamesModal.open, #vmHomeWalletModal.open { display: flex !important; }
+  .v-ludo-card {
+    background: linear-gradient(135deg, #ff512f, #dd2476);
+    color: #fff; padding: 18px; border-radius: 14px; cursor: pointer; margin: 15px 0;
+  }
+</style>
+
+
+<script>
+  async function showRecentChats() {
+    const home = document.getElementById("homeView");
+    const chat = document.getElementById("chatView");
+    if (chat) chat.classList.add("hidden");
+    if (home) home.classList.remove("hidden");
+
+    const recent = document.getElementById("recentChatsSection");
+    const search = document.getElementById("searchResultsSection");
+    const info = document.getElementById("homeInfo");
+    if (recent) recent.classList.remove("hidden");
+    if (search) search.classList.add("hidden");
+    if (info) info.classList.add("hidden");
+
+    document.querySelectorAll(".vm-nav-tab").forEach(el => el.classList.remove("active"));
+    const tab = document.querySelector("#vmBottomNav .vm-nav-tab");
+    if (tab) tab.classList.add("active");
+
+    const list = document.getElementById("recentChatsList");
+    if (list) list.innerHTML = '<p style="padding:18px;text-align:center;color:var(--muted)">Chats लोड हो रही हैं…</p>';
+    try {
+      if (typeof currentUser === "undefined" || !currentUser) {
+        if (list) list.innerHTML = '<p style="padding:18px;text-align:center;color:var(--muted)">पहले लॉगिन करें।</p>';
+        return;
+      }
+      if (!allUsersCache || !Object.keys(allUsersCache).length) {
+        const usersSnap = await db.ref("users").once("value");
+        allUsersCache = usersSnap.val() || {};
+      }
+      renderRecentChats();
+    } catch (err) {
+      console.error("Chats open failed:", err);
+      if (list) list.innerHTML = '<p style="padding:18px;text-align:center;color:var(--muted)">Chats नहीं खुल सकीं। इंटरनेट और Firebase Database Rules जाँचें।</p>';
+    }
+  }
+
+  function renderRecentChats() {
+    const list = document.getElementById("recentChatsList");
+    if (!list || !currentUser) return;
+    list.innerHTML = '<p style="padding:18px;text-align:center;color:var(--muted)">Chats लोड हो रही हैं…</p>';
+    db.ref(`chatContacts/${currentUser}`).once("value").then(snap => {
+      const contacts = snap.val() || {};
+      const ids = Object.keys(contacts).sort((a,b) => (contacts[b].lastTime || 0) - (contacts[a].lastTime || 0));
+      Object.keys(myFriends || {}).forEach(id => { if (!ids.includes(id)) ids.push(id); });
+      const valid = ids.filter(id => id !== currentUser && allUsersCache && allUsersCache[id]);
+      list.innerHTML = "";
+      if (!valid.length) {
+        list.innerHTML = '<p style="padding:18px;text-align:center;color:var(--muted)">अभी कोई चैट नहीं है। Search से दोस्त खोजकर पहला मैसेज भेजें।</p>';
+        return;
+      }
+      valid.forEach(id => {
+        const u = allUsersCache[id], meta = contacts[id] || {};
+        const item = document.createElement("button");
+        item.type = "button";
+        item.className = "chat-item";
+        item.style.cssText = "width:100%;border:0;background:transparent;text-align:left;cursor:pointer;color:inherit;";
+        const avatar = u.photo ? `<img src="${u.photo}" alt="">` : escapeHtml((u.name || "U").charAt(0).toUpperCase());
+        item.innerHTML = `<div class="chat-item-left"><div class="avatar">${avatar}</div><div class="chat-meta"><div class="chat-name">${escapeHtml(u.name || "User")}</div><div class="chat-sub">${escapeHtml(meta.lastText || (u.online ? "Online" : "पुरानी चैट खोलें"))}</div></div></div><span style="color:var(--accent)">›</span>`;
+        item.addEventListener("click", () => openChat(id));
+        list.appendChild(item);
+      });
+    }).catch(err => {
+      console.error("Recent chats load failed", err);
+      list.innerHTML = '<p style="padding:18px;color:var(--muted)">Chats लोड नहीं हो सकीं। Firebase Database Rules जाँचें।</p>';
+    });
+  }
+</script>
+
+<!-- Bottom Bar (Chats • Voice Rooms • Games • Wallet) -->
+<div class="vm-bottom-nav" id="vmBottomNav" style="display:none;">
+  <div class="vm-nav-tab active" onclick="showRecentChats()">
+    <span class="vm-nav-icon">💬</span>
+    <span>Chats</span>
+  </div>
+
+  <div class="vm-room-center" onclick="openVoiceRoomsWithId()">
+    <span>🎙️</span>
+    <span>Voice Rooms</span>
+  </div>
+
+  <div class="vm-nav-tab" onclick="openGamesModal()">
+    <span class="vm-nav-icon">🎮</span>
+    <span>Games</span>
+  </div>
+
+  <div class="vm-nav-tab" onclick="openHomeWallet()" style="color:#fbbf24;">
+    <span class="vm-nav-icon">🪙</span>
+    <span id="homeCoinCount">Wallet</span>
+  </div>
+</div>
+
+<!-- 1. Games Popup Modal -->
+<div id="gamesModal" onclick="if(event.target===this) closeGamesModal()">
+  <div style="background:#1e293b; color:#fff; padding:22px; border-radius:18px; width:100%; max-width:340px; text-align:center; border:1px solid #475569;">
+    <h3 style="margin:0; color:#ffb300;">🎮 Vindhya Game Zone</h3>
+    <p style="font-size:12px; color:#ccc; margin-top:4px;">Khelne ke liye touch karein</p>
+    <div class="v-ludo-card" onclick="window.location.href='./games/ludo.html'">
+      <div style="font-size:40px;">🎲</div>
+      <h4 style="margin:5px 0; font-size:18px;">Ludo Pro + Voice Chat</h4>
+      <p style="margin:0; font-size:12px;">Single Player • Pass & Play • Online</p>
+    </div>
+    <button type="button" onclick="closeGamesModal()" style="background:#334155; color:#fff; border:none; padding:10px; border-radius:10px; width:100%; font-weight:bold; cursor:pointer;">Band Karein</button>
+  </div>
+</div>
+
+<!-- 2. Private Coin Wallet Modal -->
+<div id="vmHomeWalletModal" onclick="if(event.target===this) closeHomeWallet()">
+  <div style="background:#1e293b; color:#fff; padding:22px; border-radius:18px; width:100%; max-width:340px; text-align:center; border:1px solid #475569;">
+    <div style="font-size:40px;">🪙</div>
+    <h3 style="color:#fbbf24; margin:6px 0;">Mera Private Wallet</h3>
+    <div id="homeWalletBigText" style="font-size:26px; font-weight:800; margin:8px 0;">0 Coins</div>
+    <p style="font-size:12px; color:#94a3b8; margin-bottom:16px;">Aapka balance sirf aapko dikhta hai. Adsterra ad dekhne ke liye Watch Ad dabayein:</p>
+    <button type="button" id="homeWatchAdBtn" onclick="homeWatchAd()" style="background:linear-gradient(135deg,#f59e0b,#ea580c); color:#fff; border:none; padding:12px; border-radius:12px; width:100%; font-weight:800; font-size:14px; cursor:pointer; margin-bottom:10px;">
+      🎬 Watch Ad
+    </button>
+    <div id="walletAdArea" style="display:none;margin:8px 0 12px;padding:8px;background:#fff;border-radius:10px;min-height:64px;overflow:hidden;">
+      <span style="display:block;color:#64748b;font-size:9px;letter-spacing:.5px;margin-bottom:3px;">SPONSORED</span>
+      <div id="walletAdSlot" style="display:flex;justify-content:center;align-items:center;min-height:50px;"></div>
+    </div>
+    <p id="walletAdNote" style="display:none;font-size:11px;color:#cbd5e1;margin:0 0 10px;">Adsterra Social Bar ad load karne ki koshish hogi. Yeh verified rewarded video nahi hai; isliye sirf ad dikhne ya click karne par 100 Coins nahi milenge.</p>
+    <button type="button" onclick="closeHomeWallet()" style="background:#334155; color:#fff; border:none; padding:10px; border-radius:10px; width:100%; font-weight:bold; cursor:pointer;">Close</button>
+  </div>
+</div>
+
+<script>
+  function getVmUserId() {
+    if (typeof currentUser !== 'undefined' && currentUser) return String(currentUser);
+    throw new Error('User ID abhi load nahi hua. Pehle login karein.');
+  }
+
+  function openVoiceRoomsWithId() {
+    var uid = getVmUserId();
+    window.location.href = './rooms/chatroom.html?uid=' + encodeURIComponent(uid);
+  }
+
+  function openGamesModal() {
+    var m = document.getElementById('gamesModal');
+    if (m) m.classList.add('open');
+  }
+  function closeGamesModal() {
+    var m = document.getElementById('gamesModal');
+    if (m) m.classList.remove('open');
+  }
+
+  function openHomeWallet() {
+    var m = document.getElementById('vmHomeWalletModal');
+    if (m) m.classList.add('open');
+  }
+  function closeHomeWallet() {
+    var m = document.getElementById('vmHomeWalletModal');
+    if (m) m.classList.remove('open');
+  }
+
+  function initHomeWallet() {
+    if (typeof firebase === 'undefined' || !firebase.database) return;
+    var uid = getVmUserId();
+    var wRef = firebase.database().ref('wallets/' + uid);
+    // Never grant the welcome bonus here: this runs for old and new logins.
+    // A missing wallet on an existing account starts at zero; existing balances are untouched.
+    wRef.once('value', function(snap) {
+      if (!snap.exists()) wRef.set({ coins: 0, welcomeClaimed: true });
+    });
+    wRef.on('value', function(snap) {
+      var d = snap.val();
+      var c = (d && typeof d.coins === 'number') ? d.coins : 0;
+      var lbl = document.getElementById('homeCoinCount');
+      var big = document.getElementById('homeWalletBigText');
+      if (lbl) lbl.innerText = c + ' 🪙';
+      if (big) big.innerText = c + ' Coins';
+    });
+  }
+  // initHomeWallet() is called from initApp() after currentUser is resolved.
+
+  // Reward policy: 100 Coins per successfully verified rewarded ad.
+  // Do not credit from a banner impression or a client-side timer/click.
+  // Connect the ad provider's server-verified completion callback before enabling credits.
+  var VM_AD_REWARD_COINS = 100;
+
+  var VM_AD_SCRIPT_LOADED = false;
+  function homeWatchAd() {
+    var area = document.getElementById('walletAdArea');
+    var slot = document.getElementById('walletAdSlot');
+    var note = document.getElementById('walletAdNote');
+    var btn = document.getElementById('homeWatchAdBtn');
+    if (!area || !slot || !btn) return;
+
+    area.style.display = 'block';
+    if (note) note.style.display = 'block';
+    btn.disabled = true;
+    btn.innerText = '⏳ Ad load ho raha hai...';
+
+    // Adsterra Social Bar script supplied by the publisher. Load it only
+    // after an explicit Wallet button tap; it is not a rewarded-video SDK.
+    if (!VM_AD_SCRIPT_LOADED) {
+      var adScript = document.createElement('script');
+      adScript.async = true;
+      adScript.setAttribute('data-cfasync', 'false');
+      adScript.src = 'https://bicea.org/14/deac6dce8891da4dfec2ad4ffd4020df';
+      adScript.onload = function () {
+        btn.disabled = false;
+        btn.innerText = '✓ Ad request sent';
+      };
+      adScript.onerror = function () {
+        btn.disabled = false;
+        btn.innerText = '↻ Ad dobara load karein';
+        if (note) note.innerText = 'Ad load nahi hua. Internet ya Adsterra zone settings check karke dobara try karein.';
+      };
+      slot.appendChild(adScript);
+      VM_AD_SCRIPT_LOADED = true;
+      // Re-enable after a short wait because some ad scripts do not fire load.
+      window.setTimeout(function () {
+        btn.disabled = false;
+        if (btn.innerText === '⏳ Ad load ho raha hai...') btn.innerText = '↻ Ad dobara load karein';
+      }, 8000);
+    } else {
+      btn.disabled = false;
+      btn.innerText = '✓ Ad request pehle hi bheji ja chuki hai';
+    }
+  }</script>
+<script>
+  // Friend Chat me auto-invite fill aur chat khulne par bottom bar hide karne ke liye
+  window.addEventListener('load', function() {
+    var pendingInvite = localStorage.getItem('vm_pending_invite');
+    if (pendingInvite) {
+      var msgBox = document.querySelector('input[type="text"], textarea');
+      if (msgBox) {
+        msgBox.value = pendingInvite;
+        localStorage.removeItem('vm_pending_invite');
+      }
+    }
+  });
+
+  function syncBottomNavigationVisibility() {
+    var nav = document.getElementById('vmBottomNav');
+    var auth = document.getElementById('authScreen');
+    var app = document.getElementById('appScreen');
+    var chatInput = document.querySelector('#chatInput, #msgInput, .chat-input-box');
+    if (!nav) return;
+
+    var isLoggedInView = !!(app && !app.classList.contains('hidden') && auth && auth.classList.contains('hidden'));
+    var isChatOpen = !!(chatInput && chatInput.offsetParent !== null);
+    nav.style.display = (isLoggedInView && !isChatOpen) ? 'flex' : 'none';
+  }
+
+  window.addEventListener('load', syncBottomNavigationVisibility);
+  setInterval(syncBottomNavigationVisibility, 500);
+  document.addEventListener('visibilitychange', syncBottomNavigationVisibility);
+  
+  
+</script>
+
+<style id="vindhya-hd-theme">
+/* Vindhya Chat — refreshed HD visual theme (CSS-only; app logic unchanged) */
+:root{--bg:#f3f6ff;--panel:#ffffff;--header:#312e81;--header-text:#fff;--text:#172033;--muted:#64748b;--me-msg:#dbeafe;--other-msg:#fff;--border:#e2e8f0;--accent:#6366f1;--danger:#e11d48;--hover:#eef2ff}
+body{background:radial-gradient(ellipse at top left,#e0e7ff 0%,#f8fafc 48%,#eef2ff 100%);color:var(--text);letter-spacing:.1px}
+#appScreen{background:rgba(255,255,255,.94);box-shadow:0 18px 55px rgba(30,41,90,.14);border-left:1px solid rgba(99,102,241,.10);border-right:1px solid rgba(99,102,241,.10)}
+.topbar{background:linear-gradient(120deg,#312e81 0%,#4f46e5 52%,#7c3aed 100%);box-shadow:0 5px 22px rgba(49,46,129,.22);position:relative}
+.topbar:after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#22d3ee,#a78bfa,#f0abfc)}
+.icon-btn{background:rgba(255,255,255,.17);border:1px solid rgba(255,255,255,.18);border-radius:13px;transition:transform .18s,background .18s}
+.icon-btn:active,.btn:active,.vm-nav-tab:active{transform:scale(.96)}
+.avatar{border:2px solid rgba(255,255,255,.8);box-shadow:0 3px 12px rgba(15,23,42,.18)}
+.auth-card,.modal-card{border:1px solid rgba(99,102,241,.12);border-radius:24px;box-shadow:0 20px 60px rgba(30,41,90,.22)}
+#authScreen{background:radial-gradient(circle at 15% 15%,#818cf8 0%,transparent 35%),linear-gradient(135deg,#1e1b4b,#4338ca 55%,#7c3aed)}
+.auth-card h2{color:#4338ca;font-size:25px;letter-spacing:.2px}
+.tabs{background:#eef2ff;border-radius:14px;padding:5px}.tab-btn{border-radius:11px}.tab-btn.active{color:#4338ca;box-shadow:0 4px 12px rgba(79,70,229,.13)}
+.input-group input,.search-bar input,.chat-input-bar input[type=text]{border:1px solid #dbe2f0;border-radius:14px;background:#f8faff;transition:border-color .2s,box-shadow .2s}
+.input-group input:focus,.search-bar input:focus,.chat-input-bar input[type=text]:focus{border-color:#6366f1;box-shadow:0 0 0 4px rgba(99,102,241,.12)}
+.btn{background:linear-gradient(110deg,#4f46e5,#7c3aed);border-radius:14px;box-shadow:0 7px 16px rgba(79,70,229,.22);transition:transform .18s,box-shadow .18s}
+.btn:hover{box-shadow:0 10px 22px rgba(79,70,229,.28)}.btn-secondary{background:#eef2ff;color:#3730a3;box-shadow:none}.btn-danger{background:linear-gradient(110deg,#e11d48,#f43f5e)}
+.section-title{background:linear-gradient(90deg,#eef2ff,#f8fafc);color:#4f46e5;letter-spacing:.8px}
+.chat-item{padding:14px 16px;transition:background .18s,transform .18s}.chat-item:hover{background:#f3f4ff}.chat-name{color:#172554}.chat-sub{color:#64748b}
+.messages-box{background:linear-gradient(180deg,#f5f7ff,#eef2ff)}.msg{border-radius:17px;padding:10px 13px;box-shadow:0 3px 10px rgba(30,41,90,.07)}.msg.me{background:linear-gradient(135deg,#dbeafe,#e0e7ff);border-bottom-right-radius:5px}.msg.other{background:#fff;border:1px solid #e8ecf6;border-bottom-left-radius:5px}
+.status-strip{background:rgba(255,255,255,.96)}.status-ring{border:2px solid #6366f1;background:linear-gradient(135deg,#22d3ee,#8b5cf6)}.status-ring>div{border:2px solid white}
+.vm-bottom-nav{background:rgba(30,27,75,.97);border-top:1px solid rgba(255,255,255,.15);box-shadow:0 -8px 28px rgba(30,27,75,.24);backdrop-filter:blur(18px)}
+.vm-nav-tab{color:#c7d2fe;transition:color .2s,transform .2s}.vm-nav-tab.active{color:#67e8f9}.vm-nav-icon{font-size:21px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.2))}.vm-room-center{background:linear-gradient(135deg,#06b6d4,#6366f1 55%,#9333ea);border:2px solid #312e81;box-shadow:0 7px 20px rgba(99,102,241,.45)}
+#gamesModal,#vmHomeWalletModal{backdrop-filter:blur(8px)}.v-ludo-card{border-radius:20px;box-shadow:0 12px 28px rgba(221,36,118,.22)}
+.badge{box-shadow:0 2px 6px rgba(225,29,72,.25)}.online-dot{box-shadow:0 0 0 3px rgba(34,197,94,.13)}
+@media(max-width:480px){.topbar{padding-left:12px;padding-right:12px}.auth-card{padding:22px 19px}.chat-item{padding:13px 12px}.messages-box{padding:12px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.brand-title{display:flex;align-items:center;gap:10px;position:relative;z-index:1}.brand-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(135deg,#22d3ee,#8b5cf6);color:#fff;font-weight:900;font-size:15px;border:2px solid rgba(255,255,255,.75);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+</style>
+
+</body>
+</html>
+
+<style id="vindhya-logo-chat-fix">
+.brand-title { display:flex !important; align-items:center !important; gap:10px !important; min-width:0 !important; overflow:visible !important; }
+.brand-mark.brand-logo-img { display:block !important; flex:0 0 58px !important; width:58px !important; height:58px !important; min-width:58px !important; max-width:58px !important; object-fit:contain !important; object-position:center !important; overflow:visible !important; border-radius:12px !important; background:transparent !important; padding:0 !important; margin:0 !important; box-shadow:none !important; }
+.brand-title > div { min-width:0 !important; white-space:nowrap !important; }
+@media(max-width:480px){ .brand-mark.brand-logo-img { flex-basis:54px !important; width:54px !important; height:54px !important; min-width:54px !important; max-width:54px !important; } }
+#recentChatsSection:not(.hidden) { display:block !important; }
+#recentChatsList .chat-item { display:flex !important; align-items:center !important; justify-content:space-between !important; min-height:66px; padding:10px 14px; border-bottom:1px solid var(--border); }
+#vmBottomNav .vm-nav-tab { cursor:pointer; pointer-events:auto; }
+</style>
